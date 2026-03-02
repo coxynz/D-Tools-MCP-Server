@@ -1,0 +1,118 @@
+import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
+import z from 'zod';
+import client from '../lib/dtools-client.js';
+import logger from '../logger.js';
+import { ServiceOrder } from '../types/dtools.js';
+import { ToolResponse } from '../types/mcp.js';
+
+/**
+ * Register service order tools.  Service orders typically represent work
+ * orders for servicing and maintenance of installed equipment.  These
+ * tools expose create, read and list operations through the MCP interface.
+ */
+export function registerServiceOrderTools(server: McpServer): void {
+  // Get a single service order
+  server.tool(
+    'get_service_order',
+    z.object({ id: z.string().min(1) }),
+    async ({ id }): Promise<ToolResponse> => {
+      try {
+        const order = await client.getServiceOrder(id);
+        if (!order) {
+          return {
+            content: [
+              { type: 'text', text: `Service order ${id} not found` },
+            ],
+          };
+        }
+        return {
+          content: [
+            { type: 'text', text: JSON.stringify(order, null, 2) },
+          ],
+        };
+      } catch (err: any) {
+        logger.error({ err }, 'Failed to fetch service order');
+        return {
+          content: [
+            { type: 'text', text: `Error retrieving service order: ${err.message || String(err)}` },
+          ],
+        };
+      }
+    }
+  );
+
+  // List service orders
+  server.tool(
+    'list_service_orders',
+    z.object({
+      pageNumber: z.coerce.number().int().positive().optional(),
+      pageSize: z.coerce.number().int().positive().optional(),
+      includeImported: z.boolean().optional(),
+      includeDeleted: z.boolean().optional(),
+      searchText: z.string().optional(),
+      clients: z.array(z.string()).optional(),
+      progresses: z.array(z.string()).optional(),
+    }),
+    async (args): Promise<ToolResponse> => {
+      try {
+        const orders = await client.listServiceOrders(args);
+        return {
+          content: [
+            { type: 'text', text: JSON.stringify(orders, null, 2) },
+          ],
+        };
+      } catch (err: any) {
+        logger.error({ err }, 'Failed to list service orders');
+        return {
+          content: [
+            { type: 'text', text: `Error listing service orders: ${err.message || String(err)}` },
+          ],
+        };
+      }
+    }
+  );
+
+  // Create a service order
+  server.tool(
+    'create_service_order',
+    z.object({
+      serviceOrder: z.object({
+        id: z.string().optional(),
+        projectId: z.string().optional(),
+        clientId: z.string().optional(),
+        name: z.string().min(1),
+        description: z.string().optional(),
+        status: z.string().optional(),
+        dueDate: z.string().optional(),
+        items: z.array(
+          z.object({
+            description: z.string().optional(),
+            quantity: z.number().optional(),
+            unitPrice: z.number().optional(),
+          })
+        ).optional(),
+      }),
+    }),
+    async ({ serviceOrder }): Promise<ToolResponse> => {
+      try {
+        const newOrder: ServiceOrder = {
+          id: serviceOrder.id || Date.now().toString(),
+          ...serviceOrder,
+        };
+        await client.createServiceOrder(newOrder);
+        return {
+          content: [
+            { type: 'text', text: `Service order ${newOrder.name} created successfully` },
+          ],
+        };
+      } catch (err: any) {
+        logger.error({ err }, 'Failed to create service order');
+        return {
+          content: [
+            { type: 'text', text: `Error creating service order: ${err.message || String(err)}` },
+          ],
+        };
+      }
+    }
+  );
+}
