@@ -18,7 +18,7 @@ export function getApiKey(): string {
 /**
  * Build the headers needed for authenticated requests to D‑Tools SI.  The
  * SI API expects a custom header named `X-DTSI-ApiKey` containing your API
- * key【935856672712347†L9-L18】.
+ * key.
  */
 export function getAuthHeaders(): Record<string, string> {
   return { 'X-DTSI-ApiKey': getApiKey() };

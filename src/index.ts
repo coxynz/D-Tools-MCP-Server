@@ -15,7 +15,7 @@ import { startWebhookServer } from './lib/webhook-server.js';
  * Entry point for the D‑Tools MCP server.  It initialises the MCP server
  * instance, registers all tools and, if configured, starts a webhook
  * listener.  The server listens on stdin/stdout so that it can be hosted
- * inside applications such as Claude Desktop, following the MCP spec【770382249571442†L100-L119】.
+ * inside applications such as Claude Desktop, following the MCP spec.
  */
 async function main(): Promise<void> {
   // Create an MCP server with name and version derived from package.json
@@ -36,7 +36,7 @@ async function main(): Promise<void> {
   startWebhookServer({ handlers: {} });
 
   // Connect to the host via stdio.  This starts listening for MCP requests
-  // on process.stdin and writing responses to stdout【770382249571442†L100-L119】.
+  // on process.stdin and writing responses to stdout.
   const transport = new StdioServerTransport();
   await server.connect(transport);
   logger.info('D‑Tools MCP server started');

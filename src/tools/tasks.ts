@@ -8,7 +8,7 @@ import { ToolResponse } from '../types/mcp.js';
 /**
  * Register task tools.  Tasks represent scheduled activities within a
  * project and can be created, updated or listed.  These tools map to
- * corresponding endpoints in the D‑Tools SI API.【935856672712347†L160-L200】
+ * corresponding endpoints in the D‑Tools SI API.
  */
 export function registerTaskTools(server: McpServer): void {
   // Get a single task

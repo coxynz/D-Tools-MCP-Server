@@ -22,7 +22,7 @@ import {
  * Options for paginated list endpoints.  pageNumber defaults to 1 and pageSize
  * defaults to 50 as these are common defaults in the SI API.  The API
  * documentation encourages pagination to avoid overloading the queue and
- * network【935856672712347†L188-L200】.
+ * network.
  */
 export interface PaginationOptions {
   pageNumber?: number;
@@ -39,7 +39,7 @@ export interface PaginationOptions {
  * Axios configuration, attaches the API key on each request and applies
  * retry/backoff policies for transient failures.  Only the subset of
  * endpoints necessary for this MCP server are implemented here.  Refer to
- * the official SI API documentation for the complete list of endpoints【935856672712347†L160-L200】.
+ * the official SI API documentation for the complete list of endpoints.
  */
 export class DToolsClient {
   private http: AxiosInstance;
@@ -53,7 +53,7 @@ export class DToolsClient {
 
     // Apply retry logic on transient errors (5xx or network).  Exponential
     // backoff with jitter helps to avoid thundering herds against the SI
-    // queues【935856672712347†L188-L200】.
+    // queues.
     axiosRetry(this.http, {
       retries: 3,
       retryDelay: axiosRetry.exponentialDelay,
