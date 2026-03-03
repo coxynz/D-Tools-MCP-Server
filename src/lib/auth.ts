@@ -42,5 +42,9 @@ export function verifyWebhookSignature(
   hmac.update(body, 'utf8');
   const digest = hmac.digest('hex');
   // Use a constant‑time comparison to avoid timing attacks
+  // Return false early if lengths differ (prevents timingSafeEqual error)
+  if (digest.length !== signature.length) {
+    return false;
+  }
   return crypto.timingSafeEqual(Buffer.from(digest), Buffer.from(signature));
 }

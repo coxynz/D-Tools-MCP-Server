@@ -10,6 +10,7 @@ import { registerTaskTools } from './tools/tasks.js';
 import { registerServiceOrderTools } from './tools/service-orders.js';
 import { registerPurchaseOrderTools } from './tools/purchase-orders.js';
 import { startWebhookServer } from './lib/webhook-server.js';
+import { getWebhookHandlers } from './lib/webhook-handlers.js';
 
 /**
  * Entry point for the D‑Tools MCP server.  It initialises the MCP server
@@ -33,7 +34,7 @@ async function main(): Promise<void> {
   registerPurchaseOrderTools(server);
 
   // Start webhook server if optional configuration is provided
-  startWebhookServer({ handlers: {} });
+  startWebhookServer({ handlers: getWebhookHandlers() });
 
   // Connect to the host via stdio.  This starts listening for MCP requests
   // on process.stdin and writing responses to stdout.

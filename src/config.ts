@@ -31,8 +31,14 @@ const ConfigSchema = z.object({
   WEBHOOK_SECRET: z.string().optional(),
 });
 
-// Use `any` for Config type as the Zod `infer` type isn't available from the stub.
-export type Config = any;
+// Define the Config type based on the Zod schema shape for full type safety
+export interface Config {
+  DTOOLS_API_URL: string;
+  DTOOLS_API_KEY: string;
+  LOG_LEVEL: 'trace' | 'debug' | 'info' | 'warn' | 'error' | 'fatal';
+  WEBHOOK_PORT?: string;
+  WEBHOOK_SECRET?: string;
+}
 
 /**
  * Parsed and validated configuration object.  Accessing this singleton
