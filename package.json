@@ -12,7 +12,10 @@
     "format": "prettier --write src/**/*.ts",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage",
+    "test:integration": "vitest run src/__tests__/integration.test.ts",
+    "test:mock-api": "node mock-api/server.js",
+    "test:e2e": "npm run build && concurrently \"npm run test:mock-api\" \"sleep 3 && vitest run src/__tests__/integration.test.ts\" --kill-others"
   },
   "keywords": [
     "mcp",
@@ -38,6 +41,7 @@
     "@typescript-eslint/eslint-plugin": "^8.56.1",
     "@typescript-eslint/parser": "^8.56.1",
     "@vitest/coverage-v8": "^4.0.18",
+    "concurrently": "^9.2.1",
     "eslint": "^9.21.0",
     "prettier": "^3.0.3",
     "ts-node": "^10.9.1",
