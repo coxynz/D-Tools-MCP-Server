@@ -9,6 +9,7 @@ import { registerCatalogTools } from './tools/catalogs.js';
 import { registerTaskTools } from './tools/tasks.js';
 import { registerServiceOrderTools } from './tools/service-orders.js';
 import { registerPurchaseOrderTools } from './tools/purchase-orders.js';
+import { registerHealthTools } from './tools/health.js';
 import { startWebhookServer } from './lib/webhook-server.js';
 import { getWebhookHandlers } from './lib/webhook-handlers.js';
 
@@ -32,6 +33,7 @@ async function main(): Promise<void> {
   registerTaskTools(server);
   registerServiceOrderTools(server);
   registerPurchaseOrderTools(server);
+  registerHealthTools(server);
 
   // Start webhook server if optional configuration is provided
   startWebhookServer({ handlers: getWebhookHandlers() });
