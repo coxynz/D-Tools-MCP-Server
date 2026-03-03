@@ -1,5 +1,5 @@
 import pino from 'pino';
-import config from './config.js';
+import { getConfig } from './config.js';
 import { getLogContext } from './lib/request-context.js';
 
 /**
@@ -11,22 +11,29 @@ import { getLogContext } from './lib/request-context.js';
  * The logger automatically includes request context (requestId, duration)
  * when used within a request context established by `runWithContext()`.
  */
-const baseLogger = pino({
-  level: config.LOG_LEVEL,
-  redact: {
-    paths: [
-      'req.headers.x-dtsi-apikey',
-      'req.headers.authorization',
-      'headers.x-dtsi-apikey',
-      'headers.authorization',
-    ],
-    censor: '***',
-  },
-  base: {
-    pid: process.pid,
-    nodeVersion: process.version,
-  },
-});
+let baseLogger: any | null = null;
+
+function getBaseLogger(): any {
+  if (!baseLogger) {
+    baseLogger = pino({
+      level: getConfig().LOG_LEVEL,
+      redact: {
+        paths: [
+          'req.headers.x-dtsi-apikey',
+          'req.headers.authorization',
+          'headers.x-dtsi-apikey',
+          'headers.authorization',
+        ],
+        censor: '***',
+      },
+      base: {
+        pid: process.pid,
+        nodeVersion: process.version,
+      },
+    });
+  }
+  return baseLogger;
+}
 
 /**
  * Create a child logger with request context.
@@ -37,9 +44,9 @@ const baseLogger = pino({
 function createContextualLogger() {
   const context = getLogContext();
   if (Object.keys(context).length > 0) {
-    return baseLogger.child(context);
+    return getBaseLogger().child(context);
   }
-  return baseLogger;
+  return getBaseLogger();
 }
 
 /**
@@ -49,9 +56,9 @@ function createContextualLogger() {
  * on each log call, ensuring request tracing information is
  * always up-to-date.
  */
-const logger = new Proxy(baseLogger, {
+const logger = new Proxy({} as any, {
   get(target, prop: string) {
-    const value = target[prop as keyof typeof target];
+    const value = getBaseLogger()[prop];
 
     // If it's a log method (trace, debug, info, warn, error, fatal), bind context
     if (typeof value === 'function' && ['trace', 'debug', 'info', 'warn', 'error', 'fatal'].includes(prop)) {

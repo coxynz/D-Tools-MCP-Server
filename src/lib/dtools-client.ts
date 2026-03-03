@@ -6,8 +6,8 @@ import axiosRetry from 'axios-retry';
 // because the concrete type is not available in this environment.
 type AxiosInstance = any;
 type AxiosRequestConfig = any;
-import config from '../config.js';
-import { getAuthHeaders } from './auth.js';
+import { getConfig } from '../config.js';
+
 import logger from '../logger.js';
 import {
   Project,
@@ -47,7 +47,7 @@ export class DToolsClient {
   constructor(baseURL: string, apiKey: string) {
     this.http = axios.create({
       baseURL,
-      headers: { ...getAuthHeaders() },
+      headers: { 'X-DTSI-ApiKey': apiKey },
       timeout: 30_000,
     });
 
@@ -216,5 +216,18 @@ export class DToolsClient {
 }
 
 // Export a singleton instance configured from environment variables.
-const client = new DToolsClient(config.DTOOLS_API_URL, config.DTOOLS_API_KEY);
-export default client;
+// Lazy initialization to allow CLI tools to run without env vars
+let clientInstance: DToolsClient | null = null;
+export function getClient(): DToolsClient {
+  if (!clientInstance) {
+    const config = getConfig();
+    clientInstance = new DToolsClient(config.DTOOLS_API_URL, config.DTOOLS_API_KEY);
+  }
+  return clientInstance;
+}
+// Default export for backward compatibility
+export default new Proxy({} as DToolsClient, {
+  get(target, prop) {
+    return getClient()[prop as keyof DToolsClient];
+  },
+});

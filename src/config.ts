@@ -40,12 +40,55 @@ export interface Config {
   WEBHOOK_SECRET?: string;
 }
 
+let cachedConfig: Config | null = null;
+
+// Also track if we're using a mock config to bypass validation
+let isMockConfig = false;
+
 /**
- * Parsed and validated configuration object.  Accessing this singleton
- * anywhere in the codebase guarantees that the values have passed Zod
- * validation.  If validation fails an error will be thrown during import
- * and the process will exit immediately.
+ * Get the parsed and validated configuration object.
+ * Validation is deferred until first access to allow CLI tools
+ * to run without environment variables in mock mode.
  */
-const config: Config = ConfigSchema.parse(process.env);
+export function getConfig(): Config {
+  if (!cachedConfig) {
+    cachedConfig = ConfigSchema.parse(process.env);
+  }
+  return cachedConfig as Config;
+}
+
+/**
+ * Create a mock configuration for testing purposes.
+ * This bypasses environment variable validation.
+ */
+export function createMockConfig(overrides?: Partial<Config>): Config {
+  const mockConfig: Config = {
+    DTOOLS_API_URL: overrides?.DTOOLS_API_URL ?? 'http://localhost:3456',
+    DTOOLS_API_KEY: overrides?.DTOOLS_API_KEY ?? 'test-api-key',
+    LOG_LEVEL: overrides?.LOG_LEVEL ?? 'info',
+    ...overrides,
+  };
+  return mockConfig;
+}
+
+/**
+ * Reset the cached configuration. Useful for testing.
+ */
+export function resetConfig(): void {
+  cachedConfig = null;
+}
+
+/**
+ * Parsed and validated configuration object. Accessing this singleton
+ * anywhere in the codebase guarantees that the values have passed Zod
+ * validation. If validation fails an error will be thrown.
+ * 
+ * @deprecated Use getConfig() instead for lazy evaluation
+ */
+const config: Config = new Proxy({} as Config, {
+  get(target, prop) {
+    return getConfig()[prop as keyof Config];
+  },
+});
 
 export default config;

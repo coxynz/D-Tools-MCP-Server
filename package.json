@@ -15,7 +15,22 @@
     "test:coverage": "vitest run --coverage",
     "test:integration": "vitest run src/__tests__/integration.test.ts",
     "test:mock-api": "node mock-api/server.js",
-    "test:e2e": "npm run build && concurrently \"npm run test:mock-api\" \"sleep 3 && vitest run src/__tests__/integration.test.ts\" --kill-others"
+    "test:e2e": "npm run build && concurrently \"npm run test:mock-api\" \"sleep 3 && vitest run src/__tests__/integration.test.ts\" --kill-others",
+    "test:perf": "vitest run src/__tests__/performance.test.ts",
+    "benchmark": "node dist/benchmark/load-test.js",
+    "benchmark:mock": "npm run build && concurrently \"npm run test:mock-api\" \"sleep 2 && npm run benchmark\" --kill-others",
+    "docker:build": "docker build -t pavs-dtools-mcp:latest .",
+    "docker:run": "docker run --rm -it --env-file .env pavs-dtools-mcp:latest",
+    "docker:compose": "docker-compose up -d",
+    "docker:compose:mock": "docker-compose --profile mock up -d",
+    "docker:compose:dev": "docker-compose --profile dev up -d",
+    "docker:compose:down": "docker-compose down",
+    "docker:compose:logs": "docker-compose logs -f",
+    "docker:clean": "docker-compose down -v && docker rmi pavs-dtools-mcp:latest pavs-dtools-mcp-mock-api:latest 2>/dev/null || true",
+    "tool:list": "node dist/cli/test-tool.js list",
+    "tool:run": "node dist/cli/test-tool.js run",
+    "tool:mock": "node dist/cli/test-tool.js --mock",
+    "tool:interactive": "node dist/cli/test-tool.js interactive"
   },
   "keywords": [
     "mcp",

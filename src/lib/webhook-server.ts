@@ -1,5 +1,5 @@
 import http from 'http';
-import config from '../config.js';
+import { getConfig } from '../config.js';
 import { verifyWebhookSignature } from './auth.js';
 import logger from '../logger.js';
 
@@ -19,7 +19,7 @@ export interface WebhookOptions {
 }
 
 export function startWebhookServer({ handlers }: WebhookOptions): void {
-  const { WEBHOOK_PORT, WEBHOOK_SECRET } = config;
+  const { WEBHOOK_PORT, WEBHOOK_SECRET } = getConfig();
   if (!WEBHOOK_PORT || !WEBHOOK_SECRET) {
     logger.info('Webhook server not started; WEBHOOK_PORT or WEBHOOK_SECRET not configured');
     return;

@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import config from '../config.js';
+import { getConfig } from '../config.js';
 
 /**
  * Retrieve the API key from the configuration.  This helper centralises
@@ -8,7 +8,7 @@ import config from '../config.js';
  * logged.
  */
 export function getApiKey(): string {
-  const { DTOOLS_API_KEY } = config;
+  const { DTOOLS_API_KEY } = getConfig();
   if (!DTOOLS_API_KEY) {
     throw new Error('DTOOLS_API_KEY environment variable is not set.');
   }

@@ -7,8 +7,10 @@
  * responses and behaviors.
  */
 
-const http = require('http');
-const url = require('url');
+import http from 'http';
+import url from 'url';
+
+const __dirname = import.meta.dirname;
 
 // Mock data stores
 const data = {

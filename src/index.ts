@@ -2,7 +2,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import logger from './logger.js';
-import config from './config.js';
+
 import { registerProjectTools } from './tools/projects.js';
 import { registerClientTools } from './tools/clients.js';
 import { registerCatalogTools } from './tools/catalogs.js';

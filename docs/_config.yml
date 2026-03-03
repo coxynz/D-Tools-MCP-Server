@@ -1,0 +1,73 @@
+# Jekyll configuration for GitHub Pages
+# https://jekyllrb.com/docs/configuration/
+
+# Site settings
+title: "PAVS D-Tools MCP"
+description: "MCP Server for D-Tools System Integrator - Professional AV Integration"
+baseurl: "/pavs-dtools-mcp"
+url: "https://saml1211.github.io"
+
+# GitHub Pages settings
+github:
+  repository_url: https://github.com/Saml1211/pavs-dtools-mcp
+  owner_name: Saml1211
+  repository_name: pavs-dtools-mcp
+
+# Build settings
+markdown: kramdown
+kramdown:
+  input: GFM
+  syntax_highlighter: rouge
+
+# Theme - using just-the-docs for documentation sites
+# For GitHub Pages supported themes, see: https://pages.github.com/themes/
+remote_theme: just-the-docs/just-the-docs
+
+# Theme settings (for just-the-docs)
+color_scheme: dark
+search_enabled: true
+heading_anchors: true
+
+# Navigation
+nav_sort: case_insensitive
+
+# Aux links for the upper right navigation
+aux_links:
+  "GitHub":
+    - "https://github.com/Saml1211/pavs-dtools-mcp"
+  "npm":
+    - "https://www.npmjs.com/package/pavs-dtools-mcp"
+
+# Footer
+footer_content: "Copyright &copy; 2024 Saml1211. Distributed under the MIT License."
+
+# Plugins
+plugins:
+  - jekyll-remote-theme
+  - jekyll-seo-tag
+
+# Exclude from processing
+exclude:
+  - Gemfile
+  - Gemfile.lock
+  - node_modules
+  - vendor
+  - .sass-cache
+  - .jekyll-cache
+  - .jekyll-metadata
+  - README.md
+
+# Collections (if needed in future)
+collections:
+  tools:
+    output: true
+    permalink: /:collection/:name/
+
+# Default values
+defaults:
+  - scope:
+      path: ""
+      type: "pages"
+    values:
+      layout: "default"
+      nav_order: 99

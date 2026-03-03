@@ -5,7 +5,7 @@ import client from '../lib/dtools-client.js';
 import logger from '../logger.js';
 import { getWebhookHandlers } from '../lib/webhook-handlers.js';
 import { defaultRateLimiter } from '../lib/rate-limiter.js';
-import config from '../config.js';
+import { getConfig } from '../config.js';
 
 /**
  * Register health check tools with the MCP server.
@@ -30,6 +30,7 @@ export function registerHealthTools(server: McpServer): void {
 
       // Check configuration
       try {
+        const config = getConfig();
         if (config.DTOOLS_API_KEY && config.DTOOLS_API_URL) {
           checks.config = { status: 'ok' };
         } else {
