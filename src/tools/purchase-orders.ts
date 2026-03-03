@@ -5,9 +5,17 @@ import logger from '../logger.js';
 import { ToolResponse } from '../types/mcp.js';
 
 /**
- * Register purchase order tools.  Purchase orders are requests sent to
- * vendors for equipment procurement.  The SI API exposes read and list
- * operations for purchase orders which we map into MCP tools.
+ * Register purchase order-related tools with the MCP server.
+ *
+ * These tools manage purchase orders in D-Tools SI. Purchase orders track
+ * procurement activities, vendor interactions, and equipment purchasing
+ * for projects.
+ *
+ * Available tools:
+ * - `get_purchase_order`: Retrieve a purchase order by ID
+ * - `list_purchase_orders`: List purchase orders with filters
+ *
+ * @param server - The MCP server instance to register tools with
  */
 export function registerPurchaseOrderTools(server: McpServer): void {
   // Get a purchase order

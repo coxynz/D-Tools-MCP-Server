@@ -5,10 +5,18 @@ import logger from '../logger.js';
 import { ToolResponse } from '../types/mcp.js';
 
 /**
- * Register catalog‑related tools.  These allow consumers to retrieve
- * product catalog entries from SI, search within them and list all
- * available catalogs.  Product catalogs form the basis for equipment
- * selection in AV projects.
+ * Register catalog-related tools with the MCP server.
+ *
+ * These tools enable searching and retrieving product catalog entries from
+ * D-Tools SI. The catalog contains product information including pricing,
+ * manufacturers, and specifications.
+ *
+ * Available tools:
+ * - `get_catalog`: Retrieve a specific catalog entry by ID
+ * - `search_products`: Search products by keyword or filters
+ * - `list_catalogs`: List all available catalogs with pagination
+ *
+ * @param server - The MCP server instance to register tools with
  */
 export function registerCatalogTools(server: McpServer): void {
   // Get a single catalog

@@ -6,9 +6,21 @@ import { Project, ProjectItem } from '../types/dtools.js';
 import { ToolResponse } from '../types/mcp.js';
 
 /**
- * Register all project‑related tools with the provided MCP server.  These
- * tools expose workflows for retrieving, creating, updating and analysing
- * projects within D‑Tools System Integrator.
+ * Register all project-related tools with the provided MCP server.
+ *
+ * These tools expose comprehensive workflows for project management within
+ * D-Tools System Integrator, including:
+ * - Project CRUD operations (create, read, update, archive)
+ * - Project analytics (profitability analysis, equipment summaries)
+ * - Pagination and filtering support for large project lists
+ *
+ * @param server - The MCP server instance to register tools with
+ *
+ * @example
+ * ```typescript
+ * const server = new McpServer({ name: 'my-server', version: '1.0.0' });
+ * registerProjectTools(server);
+ * ```
  */
 export function registerProjectTools(server: McpServer): void {
   // Retrieve a single project or change order

@@ -6,9 +6,18 @@ import { Task } from '../types/dtools.js';
 import { ToolResponse } from '../types/mcp.js';
 
 /**
- * Register task tools.  Tasks represent scheduled activities within a
- * project and can be created, updated or listed.  These tools map to
- * corresponding endpoints in the D‑Tools SI API.
+ * Register task-related tools with the MCP server.
+ *
+ * These tools manage work items (tasks) assigned to projects in D-Tools SI.
+ * Tasks can be created, updated, retrieved, and listed with various filters.
+ *
+ * Available tools:
+ * - `get_task`: Retrieve a single task by ID
+ * - `list_tasks`: List tasks with optional filters (project, status, assignee)
+ * - `create_task`: Create a new task for a project
+ * - `update_task`: Update task details or status
+ *
+ * @param server - The MCP server instance to register tools with
  */
 export function registerTaskTools(server: McpServer): void {
   // Get a single task

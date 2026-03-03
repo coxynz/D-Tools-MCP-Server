@@ -6,9 +6,17 @@ import { ServiceOrder } from '../types/dtools.js';
 import { ToolResponse } from '../types/mcp.js';
 
 /**
- * Register service order tools.  Service orders typically represent work
- * orders for servicing and maintenance of installed equipment.  These
- * tools expose create, read and list operations through the MCP interface.
+ * Register service order-related tools with the MCP server.
+ *
+ * These tools manage service orders in D-Tools SI. Service orders track
+ * service-related work, maintenance, and support activities for projects.
+ *
+ * Available tools:
+ * - `get_service_order`: Retrieve a service order by ID
+ * - `list_service_orders`: List service orders with filters
+ * - `create_service_order`: Create a new service order
+ *
+ * @param server - The MCP server instance to register tools with
  */
 export function registerServiceOrderTools(server: McpServer): void {
   // Get a single service order

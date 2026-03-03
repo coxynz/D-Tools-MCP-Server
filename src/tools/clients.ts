@@ -6,9 +6,18 @@ import { Client } from '../types/dtools.js';
 import { ToolResponse } from '../types/mcp.js';
 
 /**
- * Register client‑related tools.  These tools cover basic CRUD operations
- * for clients in D‑Tools SI.  Clients identify the end customer and
- * contact information for each project.
+ * Register client-related tools with the MCP server.
+ *
+ * These tools provide complete CRUD operations for managing clients in D-Tools SI.
+ * Clients represent the end customers and their contact information for projects.
+ *
+ * Available tools:
+ * - `get_client`: Retrieve a single client by ID
+ * - `list_clients`: List all clients with pagination and search
+ * - `create_client`: Create a new client record
+ * - `update_client`: Update existing client information
+ *
+ * @param server - The MCP server instance to register tools with
  */
 export function registerClientTools(server: McpServer): void {
   // Retrieve a single client
