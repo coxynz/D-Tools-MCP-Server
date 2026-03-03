@@ -2,15 +2,12 @@
 
 [![CI](https://github.com/Saml1211/pavs-dtools-mcp/workflows/CI/badge.svg)](https://github.com/Saml1211/pavs-dtools-mcp/actions)
 ![Tests](https://img.shields.io/badge/Tests-96%2B%20passing-brightgreen)
-[![GitHub Pages](https://img.shields.io/badge/GitHub%20Pages-Documentation-blue)](https://saml1211.github.io/pavs-dtools-mcp/)
 ![Node.js](https://img.shields.io/badge/node.js-%3E%3D%2018-brightgreen)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
 This repository contains a production‑ready [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that exposes critical workflows from the D‑Tools System Integrator (SI) API to AI agents and MCP clients.  It is designed for professional audio‑visual (AV) integrators who use D‑Tools SI to manage projects, tasks, catalogs and orders.  The server implements **25 tools** covering CRUD operations and analytics, wraps the official SI REST API and runs over **stdin/stdout**, making it compatible with Claude Desktop and other MCP hosts.
-
-**📚 [View Full Documentation](https://saml1211.github.io/pavs-dtools-mcp/)**
 
 Internally it uses TypeScript, strict input validation, Pino logging and retry/backoff policies for resilience.
 
@@ -79,16 +76,6 @@ Restart Claude Desktop and test with:
 - **Resilient HTTP client** – uses axios with exponential retry to handle transient network errors.
 - **Event‑driven design** – optional webhook listener verifies signatures and dispatches events.
 - **Modern TypeScript** – ES2022 modules, strict compiler options, ESLint and Prettier.
-
-## Documentation
-
-- **[Home](https://saml1211.github.io/pavs-dtools-mcp/)** - Overview and quick start
-- **[Tool Reference](https://saml1211.github.io/pavs-dtools-mcp/tools)** - All 25 tools documented with examples
-- **[Installation Guide](https://saml1211.github.io/pavs-dtools-mcp/installation)** - Detailed setup instructions
-- **[Configuration](https://saml1211.github.io/pavs-dtools-mcp/configuration)** - Environment variables and settings
-- **[Testing Guide](https://saml1211.github.io/pavs-dtools-mcp/testing)** - Testing with or without real D-Tools access
-- **[API Reference](https://saml1211.github.io/pavs-dtools-mcp/api-reference)** - D-Tools SI API documentation
-- **[Development](https://saml1211.github.io/pavs-dtools-mcp/development)** - Contributing and extending
 
 ## Installation
 
@@ -224,7 +211,7 @@ npm run build
 npm run test:run
 ```
 
-See [TESTING.md](TESTING.md) and the [Testing Guide](https://saml1211.github.io/pavs-dtools-mcp/testing) for complete details.
+See [TESTING.md](TESTING.md) for complete details.
 
 ## Development notes
 
