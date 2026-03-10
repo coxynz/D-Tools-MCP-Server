@@ -1,13 +1,13 @@
-# PAVS D-Tools MCP Server
+# D-Tools MCP Server
 
-[![CI](https://github.com/Saml1211/pavs-dtools-mcp/workflows/CI/badge.svg)](https://github.com/Saml1211/pavs-dtools-mcp/actions)
+[![CI](https://github.com/Saml1211/dtools-mcp/workflows/CI/badge.svg)](https://github.com/Saml1211/dtools-mcp/actions)
 ![Tests](https://img.shields.io/badge/Tests-96%2B%20passing-brightgreen)
 ![Node.js](https://img.shields.io/badge/node.js-%3E%3D%2018-brightgreen)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
 
-This repository contains a production‑ready [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that exposes critical workflows from the D‑Tools System Integrator (SI) API to AI agents and MCP clients.  It is designed for professional audio‑visual (AV) integrators who use D‑Tools SI to manage projects, tasks, catalogs and orders.  The server implements **25 tools** covering CRUD operations and analytics, wraps the official SI REST API and runs over **stdin/stdout**, making it compatible with Claude Desktop and other MCP hosts.
+This repository contains a production‑ready [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that exposes critical workflows from the D‑Tools System Integrator (SI) API to AI agents and MCP clients. It is designed for professional audio‑visual (AV) integrators who use D‑Tools SI to manage projects, tasks, catalogs and orders. The server implements **25 tools** covering CRUD operations and analytics, wraps the official SI REST API and runs over **stdin/stdout**, making it compatible with Claude Desktop and other MCP hosts.
 
 Internally it uses TypeScript, strict input validation, Pino logging and retry/backoff policies for resilience.
 
@@ -15,7 +15,7 @@ Internally it uses TypeScript, strict input validation, Pino logging and retry/b
 
 The D‑Tools SI API allows third‑party integrations to **publish catalogs and projects** to SI users and to **subscribe to projects and catalogs** published by SI users.
 
-All API calls require a custom header `X‑DTSI‑ApiKey` with a valid API key.  This API follows a queue‑based publish/subscribe model: integrators publish changes to a queue, and subscribers poll or receive webhooks to consume those changes.
+All API calls require a custom header `X‑DTSI‑ApiKey` with a valid API key. This API follows a queue‑based publish/subscribe model: integrators publish changes to a queue, and subscribers poll or receive webhooks to consume those changes.
 
 Such an architecture decouples producers and consumers, allowing asynchronous many‑to‑many communication:
 
@@ -23,14 +23,14 @@ Such an architecture decouples producers and consumers, allowing asynchronous ma
 - Consumers receive updates without polling the source directly
 - Multiple subscribers can receive the same events independently
 
-MCP standardises how AI agents access external tools and data.  By implementing the SI workflows as MCP tools and resources, we make it easy for AI assistants to design, estimate and manage AV projects without bespoke code.  The server uses the official TypeScript SDK; starting it requires only a node process and a configured API key.
+MCP standardises how AI agents access external tools and data. By implementing the SI workflows as MCP tools and resources, we make it easy for AI assistants to design, estimate and manage AV projects without bespoke code. The server uses the official TypeScript SDK; starting it requires only a node process and a configured API key.
 
 ## Quick Start
 
 ```bash
 # 1. Clone and install
-git clone https://github.com/Saml1211/pavs-dtools-mcp.git
-cd pavs-dtools-mcp
+git clone https://github.com/Saml1211/dtools-mcp.git
+cd dtools-mcp
 npm install
 
 # 2. Configure
@@ -53,7 +53,7 @@ Add to your Claude Desktop config (`%APPDATA%/Claude/config.json` on Windows, `~
   "mcpServers": {
     "d-tools": {
       "command": "node",
-      "args": ["/path/to/pavs-dtools-mcp/dist/index.js"],
+      "args": ["/path/to/dtools-mcp/dist/index.js"],
       "env": {
         "DTOOLS_API_URL": "https://api.d-tools.com",
         "DTOOLS_API_KEY": "your-dtools-api-key"
@@ -64,6 +64,7 @@ Add to your Claude Desktop config (`%APPDATA%/Claude/config.json` on Windows, `~
 ```
 
 Restart Claude Desktop and test with:
+
 - "List all projects"
 - "Analyze profitability of project proj-001"
 - "Create a new client"
@@ -79,11 +80,11 @@ Restart Claude Desktop and test with:
 
 ## Installation
 
-1. **Prerequisites:** Install [Node.js ≥ 18](https://nodejs.org/) and [npm](https://www.npmjs.com/).  Ensure network access to `api.d-tools.com`.
+1. **Prerequisites:** Install [Node.js ≥ 18](https://nodejs.org/) and [npm](https://www.npmjs.com/). Ensure network access to `api.d-tools.com`.
 2. **Clone the repository:**
 
    ```bash
-   git clone https://github.com/Saml1211/pavs-dtools-mcp.git && cd pavs-dtools-mcp
+   git clone https://github.com/Saml1211/dtools-mcp.git && cd dtools-mcp
    ```
 
 3. **Install dependencies:**
@@ -103,13 +104,13 @@ Restart Claude Desktop and test with:
 
 ```bash
 # Build image
-docker build -t pavs-dtools-mcp .
+docker build -t dtools-mcp .
 
 # Run container
 docker run -it --rm \
   -e DTOOLS_API_URL=https://api.d-tools.com \
   -e DTOOLS_API_KEY=your-dtools-api-key \
-  pavs-dtools-mcp
+  dtools-mcp
 ```
 
 ## Building and running
@@ -124,43 +125,43 @@ npm run build
 npm start
 ```
 
-When running via `npm start`, the server initializes an MCP server instance, registers all tools and connects to stdin/stdout using `StdioServerTransport`.  The server will block and wait for messages from an MCP host.  Logs are emitted to stderr and use the level defined in `LOG_LEVEL`.
+When running via `npm start`, the server initializes an MCP server instance, registers all tools and connects to stdin/stdout using `StdioServerTransport`. The server will block and wait for messages from an MCP host. Logs are emitted to stderr and use the level defined in `LOG_LEVEL`.
 
 ## Tools and workflows
 
-Below is a high‑level overview of each tool and its purpose.  Arguments are validated, so only the required properties need to be supplied.
+Below is a high‑level overview of each tool and its purpose. Arguments are validated, so only the required properties need to be supplied.
 
-| Category           | Tool name                        | Purpose |
-|:-------------------|:---------------------------------|:--------|
-| **Projects**       | `get_project`                    | Fetch a project or change order by ID. |
-|                    | `list_projects`                  | List projects with optional filters and pagination. |
-|                    | `create_project`                 | Publish a new project to SI. |
-|                    | `update_project`                 | Update an existing project. |
-|                    | `archive_project`                | Archive or unarchive one or more projects. |
-|                    | `analyze_project_profitability`  | Compute total cost, revenue, profit and margin for a project. |
-|                    | `get_equipment_summary`          | Summarise equipment by category/product with quantities and costs. |
-| **Clients**        | `get_client`                     | Retrieve a client by ID. |
-|                    | `list_clients`                   | List clients with pagination and search. |
-|                    | `create_client`                  | Publish a new client. |
-|                    | `update_client`                  | Update an existing client. |
-| **Catalogs**       | `get_catalog`                    | Fetch a product catalog entry by ID. |
-|                    | `search_products`                | Search catalog products by keyword. |
-|                    | `list_catalogs`                  | List catalogs with pagination. |
-| **Tasks**          | `get_task`                       | Retrieve a task by ID. |
-|                    | `list_tasks`                     | List tasks with optional filters. |
-|                    | `create_task`                    | Publish a new task. |
-|                    | `update_task`                    | Update an existing task. |
-| **Service orders** | `get_service_order`              | Retrieve a service order by ID. |
-|                    | `list_service_orders`            | List service orders. |
-|                    | `create_service_order`           | Publish a new service order. |
-| **Purchase orders**| `get_purchase_order`             | Retrieve a purchase order by ID. |
-|                    | `list_purchase_orders`           | List purchase orders with filters. |
-| **Health**         | `health_check`                   | Comprehensive server health status. |
-|                    | `server_status`                  | Quick server status overview. |
+| Category            | Tool name                       | Purpose                                                            |
+| :------------------ | :------------------------------ | :----------------------------------------------------------------- |
+| **Projects**        | `get_project`                   | Fetch a project or change order by ID.                             |
+|                     | `list_projects`                 | List projects with optional filters and pagination.                |
+|                     | `create_project`                | Publish a new project to SI.                                       |
+|                     | `update_project`                | Update an existing project.                                        |
+|                     | `archive_project`               | Archive or unarchive one or more projects.                         |
+|                     | `analyze_project_profitability` | Compute total cost, revenue, profit and margin for a project.      |
+|                     | `get_equipment_summary`         | Summarise equipment by category/product with quantities and costs. |
+| **Clients**         | `get_client`                    | Retrieve a client by ID.                                           |
+|                     | `list_clients`                  | List clients with pagination and search.                           |
+|                     | `create_client`                 | Publish a new client.                                              |
+|                     | `update_client`                 | Update an existing client.                                         |
+| **Catalogs**        | `get_catalog`                   | Fetch a product catalog entry by ID.                               |
+|                     | `search_products`               | Search catalog products by keyword.                                |
+|                     | `list_catalogs`                 | List catalogs with pagination.                                     |
+| **Tasks**           | `get_task`                      | Retrieve a task by ID.                                             |
+|                     | `list_tasks`                    | List tasks with optional filters.                                  |
+|                     | `create_task`                   | Publish a new task.                                                |
+|                     | `update_task`                   | Update an existing task.                                           |
+| **Service orders**  | `get_service_order`             | Retrieve a service order by ID.                                    |
+|                     | `list_service_orders`           | List service orders.                                               |
+|                     | `create_service_order`          | Publish a new service order.                                       |
+| **Purchase orders** | `get_purchase_order`            | Retrieve a purchase order by ID.                                   |
+|                     | `list_purchase_orders`          | List purchase orders with filters.                                 |
+| **Health**          | `health_check`                  | Comprehensive server health status.                                |
+|                     | `server_status`                 | Quick server status overview.                                      |
 
 ### Example calls
 
-To call tools from an MCP client you send a `call_tool` request.  Below are sample JSON snippets illustrating typical usage.  Note that the MCP host will wrap these in its own protocol envelopes.
+To call tools from an MCP client you send a `call_tool` request. Below are sample JSON snippets illustrating typical usage. Note that the MCP host will wrap these in its own protocol envelopes.
 
 #### Fetch a project
 
@@ -195,7 +196,7 @@ To call tools from an MCP client you send a `call_tool` request.  Below are samp
 }
 ```
 
-In each case the response will contain a `content` array.  For example, a successful `get_project` call will return the project details as JSON text.
+In each case the response will contain a `content` array. For example, a successful `get_project` call will return the project details as JSON text.
 
 ## Testing
 
@@ -217,16 +218,16 @@ See [TESTING.md](TESTING.md) for complete details.
 
 ### Code structure
 
-- **`src/index.ts`** – entry point; creates an MCP server, registers tools and connects via stdio.  See the [Medium article](https://medium.com/@dogukanakkaya/writing-an-mcp-server-with-typescript-b1caf1b2caf1) for an example of how to use `McpServer` and `StdioServerTransport`.
+- **`src/index.ts`** – entry point; creates an MCP server, registers tools and connects via stdio. See the [Medium article](https://medium.com/@dogukanakkaya/writing-an-mcp-server-with-typescript-b1caf1b2caf1) for an example of how to use `McpServer` and `StdioServerTransport`.
 - **`src/config.ts`** – loads and validates environment variables using Zod.
 - **`src/logger.ts`** – sets up a Pino logger with redaction of sensitive headers.
-- **`src/lib/dtools-client.ts`** – Axios client for the SI API.  Implements retry/backoff and wraps each endpoint exposed by our tools.
-- **`src/tools/`** – Each module registers related tools with the MCP server.  For example, `projects.ts` implements analytics calculations for profitability and equipment summaries.
+- **`src/lib/dtools-client.ts`** – Axios client for the SI API. Implements retry/backoff and wraps each endpoint exposed by our tools.
+- **`src/tools/`** – Each module registers related tools with the MCP server. For example, `projects.ts` implements analytics calculations for profitability and equipment summaries.
 - **`src/lib/webhook-server.ts`** – Optional HTTP server that verifies HMAC signatures and dispatches SI webhook events.
 
 ### Publish/subscribe considerations
 
-The SI API uses a queue‑based, publish/subscribe model.  Our client publishes changes (e.g. new projects) using `Publish/…` endpoints and consumes changes using `Subscribe/…` endpoints.
+The SI API uses a queue‑based, publish/subscribe model. Our client publishes changes (e.g. new projects) using `Publish/…` endpoints and consumes changes using `Subscribe/…` endpoints.
 
 The publish–subscribe pattern provides several key benefits:
 
@@ -234,24 +235,24 @@ The publish–subscribe pattern provides several key benefits:
 - **Scalability** – supports asynchronous, many‑to‑many communication patterns
 - **Flexibility** – new subscribers can be added without modifying publishers
 
-When listing data you may need to perform pagination to drain the queue completely.  This server exposes `pageNumber` and `pageSize` arguments on list tools and applies retry logic for transient failures.
+When listing data you may need to perform pagination to drain the queue completely. This server exposes `pageNumber` and `pageSize` arguments on list tools and applies retry logic for transient failures.
 
 ### Security
 
-- **API key:** Your SI API key must remain secret.  It is loaded from `.env` and attached as the `X‑DTSI‑ApiKey` header on every request.  The logger redacts this header to prevent leakage.
+- **API key:** Your SI API key must remain secret. It is loaded from `.env` and attached as the `X‑DTSI‑ApiKey` header on every request. The logger redacts this header to prevent leakage.
 - **Webhook verification:** If you enable webhooks, the server verifies the `x‑signature` header using HMAC SHA‑256 before dispatching events.
 - **Validation:** Inputs are validated with Zod, ensuring that malformed requests never reach the SI API.
 
 ### Troubleshooting
 
-- **No tools listed in host:** Ensure the server process is running and has completed startup.  Check that it prints `D‑Tools MCP server started`.  Verify that the API key is correct and the host can connect.
-- **Authentication errors:** A 401 error typically indicates an invalid or missing API key.  Double‑check `DTOOLS_API_KEY` in your `.env` file.
-- **Empty responses:** When listing entities you must publish or subscribe to the relevant data first; SI only returns what has been published to the queue.  Use `searchText` and other filters to narrow results if necessary.
-- **Timeouts or network errors:** The client automatically retries transient failures up to three times with exponential backoff, but prolonged outages will still surface as errors.  Check your network connection and SI server status.
+- **No tools listed in host:** Ensure the server process is running and has completed startup. Check that it prints `D‑Tools MCP server started`. Verify that the API key is correct and the host can connect.
+- **Authentication errors:** A 401 error typically indicates an invalid or missing API key. Double‑check `DTOOLS_API_KEY` in your `.env` file.
+- **Empty responses:** When listing entities you must publish or subscribe to the relevant data first; SI only returns what has been published to the queue. Use `searchText` and other filters to narrow results if necessary.
+- **Timeouts or network errors:** The client automatically retries transient failures up to three times with exponential backoff, but prolonged outages will still surface as errors. Check your network connection and SI server status.
 
 ## Contributing
 
-Contributions and improvements are welcome!  Please submit pull requests with clear descriptions.  If you discover issues with the SI API, consider contacting D‑Tools support.
+Contributions and improvements are welcome! Please submit pull requests with clear descriptions. If you discover issues with the SI API, consider contacting D‑Tools support.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for detailed contribution guidelines.
 
@@ -261,4 +262,4 @@ This project is licensed under the [MIT License](LICENSE).
 
 ---
 
-**Built with ❤️ for the Pro AV integration community**
+**Built with ❤️ for the AV integration community**

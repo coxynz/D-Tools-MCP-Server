@@ -60,7 +60,8 @@ npm run test:mock-api
 The mock server provides:
 - Sample projects, clients, catalogs, tasks, and orders
 - Realistic API responses
-- No rate limiting or authentication requirements
+- A fixed test API key: `test-api-key`
+- A `/health` endpoint for readiness checks
 
 ## Usage
 

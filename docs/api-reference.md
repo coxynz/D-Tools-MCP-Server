@@ -2,7 +2,7 @@
 layout: default
 title: API Reference
 nav_order: 6
-description: "API reference for PAVS D-Tools MCP server"
+description: "API reference for D-Tools MCP server"
 permalink: /api-reference
 ---
 
@@ -22,7 +22,7 @@ Complete API reference for the D-Tools System Integrator integration.
 
 ## D-Tools SI API Overview
 
-The PAVS D-Tools MCP server wraps the official [D-Tools System Integrator API](https://api.d-tools.com), providing a standardized MCP interface.
+The D-Tools MCP server wraps the official [D-Tools System Integrator API](https://api.d-tools.com), providing a standardized MCP interface.
 
 ### Base URL
 

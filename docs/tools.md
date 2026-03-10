@@ -2,14 +2,14 @@
 layout: default
 title: Tools
 nav_order: 2
-description: "Complete reference for all 25 MCP tools in the PAVS D-Tools MCP server"
+description: "Complete reference for all 25 MCP tools in the D-Tools MCP server"
 permalink: /tools
 ---
 
 # Tool Reference
 {: .no_toc }
 
-This page documents all **25 tools** available in the PAVS D-Tools MCP server, organized by category.
+This page documents all **25 tools** available in the D-Tools MCP server, organized by category.
 {: .fs-6 .fw-300 }
 
 ## Table of Contents

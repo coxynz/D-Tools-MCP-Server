@@ -349,24 +349,21 @@ export LOG_LEVEL=debug
 npm start
 ```
 
-### Health Check Endpoint
+### Mock API Health Check
 
 ```bash
-curl http://localhost:3000/health
+curl http://localhost:3456/health
 ```
 
 Response:
 ```json
 {
   "status": "ok",
-  "timestamp": "2024-01-15T10:30:00Z",
-  "uptime": 3600,
-  "memory": {
-    "heapUsed": 52428800,
-    "heapTotal": 67108864,
-    "rss": 134217728
-  }
+  "timestamp": "2024-01-15T10:30:00Z"
 }
+
+This `/health` endpoint is provided by the mock API on `http://localhost:3456/health`.
+The main MCP server exposes health information through the `health_check` and `server_status` MCP tools, not an HTTP health endpoint.
 ```
 
 ---

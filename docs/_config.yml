@@ -2,16 +2,16 @@
 # https://jekyllrb.com/docs/configuration/
 
 # Site settings
-title: "PAVS D-Tools MCP"
-description: "MCP Server for D-Tools System Integrator - Professional AV Integration"
-baseurl: "/pavs-dtools-mcp"
+title: "D-Tools MCP"
+description: "MCP Server for D-Tools System Integrator"
+baseurl: "/dtools-mcp"
 url: "https://saml1211.github.io"
 
 # GitHub Pages settings
 github:
-  repository_url: https://github.com/Saml1211/pavs-dtools-mcp
+  repository_url: https://github.com/Saml1211/dtools-mcp
   owner_name: Saml1211
-  repository_name: pavs-dtools-mcp
+  repository_name: dtools-mcp
 
 # Build settings
 markdown: kramdown
@@ -34,12 +34,12 @@ nav_sort: case_insensitive
 # Aux links for the upper right navigation
 aux_links:
   "GitHub":
-    - "https://github.com/Saml1211/pavs-dtools-mcp"
+    - "https://github.com/Saml1211/dtools-mcp"
   "npm":
-    - "https://www.npmjs.com/package/pavs-dtools-mcp"
+    - "https://www.npmjs.com/package/dtools-mcp"
 
 # Footer
-footer_content: "Copyright &copy; 2024 Saml1211. Distributed under the MIT License."
+footer_content: "Distributed under the MIT License."
 
 # Plugins
 plugins:

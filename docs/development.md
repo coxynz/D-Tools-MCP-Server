@@ -2,14 +2,14 @@
 layout: default
 title: Development
 nav_order: 7
-description: "Development guide for contributing to PAVS D-Tools MCP server"
+description: "Development guide for contributing to D-Tools MCP server"
 permalink: /development
 ---
 
 # Development Guide
 {: .no_toc }
 
-Guide for contributing to and extending the PAVS D-Tools MCP server.
+Guide for contributing to and extending the D-Tools MCP server.
 {: .fs-6 .fw-300 }
 
 ## Table of Contents
@@ -23,7 +23,7 @@ Guide for contributing to and extending the PAVS D-Tools MCP server.
 ## Architecture Overview
 
 ```
-pavs-dtools-mcp/
+dtools-mcp/
 ├── src/
 │   ├── index.ts              # Entry point, server setup
 │   ├── config.ts             # Environment configuration
@@ -70,8 +70,8 @@ pavs-dtools-mcp/
 
 ```bash
 # Fork and clone
-git clone https://github.com/YOUR_USERNAME/pavs-dtools-mcp.git
-cd pavs-dtools-mcp
+git clone https://github.com/Saml1211/dtools-mcp.git
+cd dtools-mcp
 
 # Install dependencies
 npm install

@@ -41,7 +41,7 @@ function getBaseLogger(): any {
  * This function returns a logger that automatically includes request
  * context fields (requestId, duration) in every log entry.
  */
-function createContextualLogger() {
+function createContextualLogger(): any {
   const context = getLogContext();
   if (Object.keys(context).length > 0) {
     return getBaseLogger().child(context);

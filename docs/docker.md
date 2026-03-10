@@ -1,4 +1,4 @@
-# Docker Support for pavs-dtools-mcp
+# Docker Support for dtools-mcp
 
 This document describes how to run the D-Tools MCP server using Docker.
 
@@ -41,9 +41,9 @@ cp .env.example .env
 Edit `.env` with your D-Tools API credentials:
 
 ```env
-DTOOLS_BASE_URL=https://api.d-tools.com
+DTOOLS_API_URL=https://api.d-tools.com
 DTOOLS_API_KEY=your-api-key
-DTOOLS_WEBHOOK_SECRET=your-webhook-secret
+WEBHOOK_SECRET=your-webhook-secret
 LOG_LEVEL=info
 ```
 
@@ -66,16 +66,16 @@ Using Docker commands directly:
 
 ```bash
 # Build
-docker build -t pavs-dtools-mcp:latest .
+docker build -t dtools-mcp:latest .
 
 # Run with environment file
-docker run --rm -it --env-file .env pavs-dtools-mcp:latest
+docker run --rm -it --env-file .env dtools-mcp:latest
 
 # Run with specific environment variables
 docker run --rm -it \
   -e DTOOLS_API_KEY=your-key \
-  -e DTOOLS_BASE_URL=https://api.d-tools.com \
-  pavs-dtools-mcp:latest
+  -e DTOOLS_API_URL=https://api.d-tools.com \
+  dtools-mcp:latest
 ```
 
 ## Configuration
@@ -84,13 +84,13 @@ docker run --rm -it \
 
 | Variable | Description | Default |
 |----------|-------------|---------|
-| `DTOOLS_BASE_URL` | D-Tools API base URL | `https://api.d-tools.com` |
+| `DTOOLS_API_URL` | D-Tools API base URL | `https://api.d-tools.com` |
 | `DTOOLS_API_KEY` | Your D-Tools API key | *(required)* |
-| `DTOOLS_WEBHOOK_SECRET` | Secret for webhook verification | *(optional)* |
-| `PORT` | Port for webhook server | `3000` |
+| `WEBHOOK_SECRET` | Secret for webhook verification | *(optional)* |
+| `WEBHOOK_PORT` | Port for webhook server | `3000` |
 | `LOG_LEVEL` | Logging level | `info` |
 | `MOCK_API_PORT` | Port for mock API | `3456` |
-| `MCP_WEBHOOK_PORT` | Host port for MCP webhooks | `3000` |
+| `MCP_WEBHOOK_PORT` | Host port mapped to `WEBHOOK_PORT` in the container | `3000` |
 
 ### Docker Compose Profiles
 
@@ -98,7 +98,7 @@ The `docker-compose.yml` supports different profiles for various use cases:
 
 | Profile | Services Started | Use Case |
 |---------|------------------|----------|
-| *(default)* | `mcp-server` only | Production/Standard usage |
+| *(default)* | `mcp-server` only | Production/standard usage |
 | `mock` | `mcp-server` + `mock-api` | Testing with mock API |
 | `dev` | `mcp-server` + `mock-api` | Development environment |
 | `testing` | `mock-api` only | Running tests against mock |
@@ -152,7 +152,7 @@ npm run docker:clean
 
 The main MCP server that communicates via stdio.
 
-- **Image**: `pavs-dtools-mcp:latest`
+- **Image**: `dtools-mcp:latest`
 - **Port**: `3000` (webhook, optional)
 - **User**: `nodejs` (non-root)
 - **Volumes**: `mcp-logs` for persistent logs
@@ -161,7 +161,7 @@ The main MCP server that communicates via stdio.
 
 Optional mock D-Tools API for development and testing.
 
-- **Image**: `pavs-dtools-mcp-mock-api:latest`
+- **Image**: `dtools-mcp-mock-api:latest`
 - **Port**: `3456`
 - **User**: `mockapi` (non-root)
 - **API Key**: `test-api-key`
@@ -174,10 +174,10 @@ docker-compose --profile mock up -d
 
 # 2. Or set environment to point to mock
 docker run --rm -it \
-  -e DTOOLS_BASE_URL=http://mock-api:3456 \
+  -e DTOOLS_API_URL=http://mock-api:3456 \
   -e DTOOLS_API_KEY=test-api-key \
-  --network pavs-dtools-mcp_mcp-network \
-  pavs-dtools-mcp:latest
+  --network dtools-mcp_mcp-network \
+  dtools-mcp:latest
 ```
 
 ## Production Deployment
@@ -196,12 +196,13 @@ version: '3.8'
 
 services:
   mcp-server:
-    image: pavs-dtools-mcp:latest
+    image: dtools-mcp:latest
     restart: always
     environment:
-      - DTOOLS_BASE_URL=${DTOOLS_BASE_URL}
+      - DTOOLS_API_URL=${DTOOLS_API_URL}
       - DTOOLS_API_KEY=${DTOOLS_API_KEY}
-      - DTOOLS_WEBHOOK_SECRET=${DTOOLS_WEBHOOK_SECRET}
+      - WEBHOOK_SECRET=${WEBHOOK_SECRET}
+      - WEBHOOK_PORT=3000
       - LOG_LEVEL=warn
     volumes:
       - /host/logs:/app/logs
@@ -219,7 +220,7 @@ To integrate with other Docker services:
 ```yaml
 services:
   mcp-server:
-    image: pavs-dtools-mcp:latest
+    image: dtools-mcp:latest
     networks:
       - existing-network
 
@@ -235,7 +236,7 @@ networks:
 Check logs:
 
 ```bash
-docker logs pavs-dtools-mcp-server
+docker logs dtools-mcp-server
 docker-compose logs mcp-server
 ```
 
@@ -244,7 +245,7 @@ docker-compose logs mcp-server
 Ensure the logs volume has correct permissions:
 
 ```bash
-docker run --rm -v mcp-logs:/app/logs pavs-dtools-mcp:latest \
+docker run --rm -v mcp-logs:/app/logs dtools-mcp:latest \
   sh -c "chown -R nodejs:nodejs /app/logs"
 ```
 
@@ -253,7 +254,7 @@ docker run --rm -v mcp-logs:/app/logs pavs-dtools-mcp:latest \
 Test connectivity from within the container:
 
 ```bash
-docker exec -it pavs-dtools-mcp-server sh
+docker exec -it dtools-mcp-server sh
 wget -qO- http://mock-api:3456/health
 ```
 
@@ -274,11 +275,11 @@ npm run docker:compose
 The multi-stage build produces a minimal image. Check size with:
 
 ```bash
-docker images pavs-dtools-mcp:latest
+docker images dtools-mcp:latest
 ```
 
 Expected size: ~150-200MB (compared to ~1GB+ for full Node image).
 
 ---
 
-For more information, see the [README.md](../README.md) or open an issue.
+For more information, see the [README.md](../README.md) or open a GitHub issue.

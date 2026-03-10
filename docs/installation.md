@@ -2,14 +2,14 @@
 layout: default
 title: Installation
 nav_order: 3
-description: "Installation guide for PAVS D-Tools MCP server"
+description: "Installation guide for D-Tools MCP server"
 permalink: /installation
 ---
 
 # Installation
 {: .no_toc }
 
-Complete guide to installing and running the PAVS D-Tools MCP server.
+Complete guide to installing and running the D-Tools MCP server.
 {: .fs-6 .fw-300 }
 
 ## Table of Contents
@@ -53,8 +53,8 @@ git --version
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Saml1211/pavs-dtools-mcp.git
-cd pavs-dtools-mcp
+git clone https://github.com/Saml1211/dtools-mcp.git
+cd dtools-mcp
 ```
 
 ### 2. Install Dependencies
@@ -127,7 +127,7 @@ You should see output similar to:
 ### Build the Docker Image
 
 ```bash
-docker build -t pavs-dtools-mcp .
+docker build -t dtools-mcp .
 ```
 
 ### Run with Docker
@@ -137,7 +137,7 @@ docker run -it --rm \
   -e DTOOLS_API_URL=https://api.d-tools.com \
   -e DTOOLS_API_KEY=your-dtools-api-key \
   -e LOG_LEVEL=info \
-  pavs-dtools-mcp
+  dtools-mcp
 ```
 
 ### Docker Compose
@@ -179,10 +179,10 @@ docker-compose up
 > This option will be available once the package is published to npm.
 
 ```bash
-npm install -g pavs-dtools-mcp
+npm install -g dtools-mcp
 
 # Run from anywhere
-pavs-dtools-mcp
+dtools-mcp
 ```
 
 ---
@@ -210,7 +210,7 @@ pavs-dtools-mcp
      "mcpServers": {
        "d-tools": {
          "command": "node",
-         "args": ["/path/to/pavs-dtools-mcp/dist/index.js"],
+         "args": ["/path/to/dtools-mcp/dist/index.js"],
          "env": {
            "DTOOLS_API_URL": "https://api.d-tools.com",
            "DTOOLS_API_KEY": "your-dtools-api-key",
@@ -233,7 +233,7 @@ pavs-dtools-mcp
 The server uses stdio transport, compatible with any MCP client. Configure with:
 
 - **Command:** `node`
-- **Arguments:** `/path/to/pavs-dtools-mcp/dist/index.js`
+- **Arguments:** `/path/to/dtools-mcp/dist/index.js`
 - **Environment:** Set `DTOOLS_API_URL` and `DTOOLS_API_KEY`
 
 ---

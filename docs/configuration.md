@@ -2,7 +2,7 @@
 layout: default
 title: Configuration
 nav_order: 4
-description: "Configuration reference for PAVS D-Tools MCP server"
+description: "Configuration reference for D-Tools MCP server"
 permalink: /configuration
 ---
 
@@ -204,7 +204,7 @@ docker run -it --rm \
   -e WEBHOOK_PORT=3000 \
   -e WEBHOOK_SECRET=secret \
   -p 3000:3000 \
-  pavs-dtools-mcp
+  dtools-mcp
 ```
 
 ### Using .env File with Docker
@@ -213,7 +213,7 @@ docker run -it --rm \
 docker run -it --rm \
   --env-file .env \
   -p 3000:3000 \
-  pavs-dtools-mcp
+  dtools-mcp
 ```
 
 ---

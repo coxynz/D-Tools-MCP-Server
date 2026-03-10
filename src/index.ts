@@ -22,7 +22,7 @@ import { getWebhookHandlers } from './lib/webhook-handlers.js';
 async function main(): Promise<void> {
   // Create an MCP server with name and version derived from package.json
   const server = new McpServer({
-    name: 'pavs-dtools-mcp',
+    name: 'dtools-mcp',
     version: '1.0.0',
   });
 

@@ -122,7 +122,7 @@ Test with Claude Desktop or other MCP clients:
   "mcpServers": {
     "d-tools": {
       "command": "node",
-      "args": ["C:/Users/SamLyndon/Projects/Work/pavs-dtools-mcp/dist/index.js"],
+      "args": ["/path/to/dtools-mcp/dist/index.js"],
       "env": {
         "DTOOLS_API_URL": "http://localhost:3456",
         "DTOOLS_API_KEY": "test-api-key"

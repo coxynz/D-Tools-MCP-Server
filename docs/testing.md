@@ -2,7 +2,7 @@
 layout: default
 title: Testing
 nav_order: 5
-description: "Testing guide for PAVS D-Tools MCP server"
+description: "Testing guide for D-Tools MCP server"
 permalink: /testing
 ---
 
@@ -320,7 +320,7 @@ The GitHub Actions workflow automatically:
 
 ### CI Status
 
-![CI](https://github.com/Saml1211/pavs-dtools-mcp/workflows/CI/badge.svg)
+![CI](https://github.com/Saml1211/dtools-mcp/workflows/CI/badge.svg)
 
 ---
 

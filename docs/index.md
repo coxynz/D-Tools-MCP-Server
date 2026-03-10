@@ -2,18 +2,19 @@
 layout: default
 title: Home
 nav_order: 1
-description: "PAVS D-Tools MCP Server - A production-ready Model Context Protocol server for D-Tools System Integrator"
+description: 'D-Tools MCP Server - A production-ready Model Context Protocol server for D-Tools System Integrator'
 permalink: /
 ---
 
-# PAVS D-Tools MCP Server
+# D-Tools MCP Server
+
 {: .fs-9 }
 
 A production-ready [Model Context Protocol (MCP)](https://modelcontextprotocol.io) server that exposes critical workflows from the D-Tools System Integrator (SI) API to AI agents and MCP clients.
 {: .fs-6 .fw-300 }
 
 [Get Started](#quick-start){: .btn .btn-primary .fs-5 .mb-4 .mb-md-0 .mr-2 }
-[View on GitHub](https://github.com/Saml1211/pavs-dtools-mcp){: .btn .fs-5 .mb-4 .mb-md-0 }
+[View on GitHub](https://github.com/Saml1211/dtools-mcp){: .btn .fs-5 .mb-4 .mb-md-0 }
 
 ---
 
@@ -39,14 +40,14 @@ MCP standardises how AI agents access external tools and data. By implementing t
 
 ## Features
 
-| Feature | Description |
-|:--------|:------------|
+| Feature                    | Description                                                                                          |
+| :------------------------- | :--------------------------------------------------------------------------------------------------- |
 | **25 Comprehensive Tools** | Covering projects, clients, catalogs, tasks, service orders, purchase orders, plus health monitoring |
-| **Real SI Integration** | Calls the official SI API with the required `X-DTSI-ApiKey` header |
-| **Strict Validation** | Input arguments are validated with Zod, preventing invalid data from reaching SI |
-| **Resilient HTTP Client** | Uses axios with exponential retry to handle transient network errors |
-| **Event-Driven Design** | Optional webhook listener verifies signatures and dispatches events |
-| **Modern TypeScript** | ES2022 modules, strict compiler options, ESLint and Prettier |
+| **Real SI Integration**    | Calls the official SI API with the required `X-DTSI-ApiKey` header                                   |
+| **Strict Validation**      | Input arguments are validated with Zod, preventing invalid data from reaching SI                     |
+| **Resilient HTTP Client**  | Uses axios with exponential retry to handle transient network errors                                 |
+| **Event-Driven Design**    | Optional webhook listener verifies signatures and dispatches events                                  |
+| **Modern TypeScript**      | ES2022 modules, strict compiler options, ESLint and Prettier                                         |
 
 ---
 
@@ -62,8 +63,8 @@ MCP standardises how AI agents access external tools and data. By implementing t
 
 ```bash
 # Clone the repository
-git clone https://github.com/Saml1211/pavs-dtools-mcp.git
-cd pavs-dtools-mcp
+git clone https://github.com/Saml1211/dtools-mcp.git
+cd dtools-mcp
 
 # Install dependencies
 npm install
@@ -89,15 +90,15 @@ You should see: `D-Tools MCP server started`
 
 ## Tool Categories
 
-| Category | Tools | Description |
-|:---------|:------|:------------|
-| **Projects** | 7 tools | Full CRUD, archiving, profitability analysis, equipment summaries |
-| **Clients** | 4 tools | Client management with pagination and search |
-| **Catalogs** | 3 tools | Product catalog search and retrieval |
-| **Tasks** | 4 tools | Task management linked to projects |
-| **Service Orders** | 3 tools | Service order tracking and creation |
-| **Purchase Orders** | 2 tools | Purchase order retrieval and listing |
-| **Health** | 2 tools | Server diagnostics and monitoring |
+| Category            | Tools   | Description                                                       |
+| :------------------ | :------ | :---------------------------------------------------------------- |
+| **Projects**        | 7 tools | Full CRUD, archiving, profitability analysis, equipment summaries |
+| **Clients**         | 4 tools | Client management with pagination and search                      |
+| **Catalogs**        | 3 tools | Product catalog search and retrieval                              |
+| **Tasks**           | 4 tools | Task management linked to projects                                |
+| **Service Orders**  | 3 tools | Service order tracking and creation                               |
+| **Purchase Orders** | 2 tools | Purchase order retrieval and listing                              |
+| **Health**          | 2 tools | Server diagnostics and monitoring                                 |
 
 [View All Tools →](tools){: .btn .btn-outline }
 
@@ -188,10 +189,10 @@ The server uses a modular architecture:
 
 ## Support
 
-- [GitHub Issues](https://github.com/Saml1211/pavs-dtools-mcp/issues)
+- [GitHub Issues](https://github.com/Saml1211/dtools-mcp/issues)
 - [Testing Guide](testing)
-- [Contributing Guidelines](https://github.com/Saml1211/pavs-dtools-mcp/blob/main/CONTRIBUTING.md)
+- [Contributing Guidelines](https://github.com/Saml1211/dtools-mcp/blob/main/CONTRIBUTING.md)
 
 ## License
 
-This project is licensed under the [MIT License](https://github.com/Saml1211/pavs-dtools-mcp/blob/main/LICENSE).
+This project is licensed under the [MIT License](https://github.com/Saml1211/dtools-mcp/blob/main/LICENSE).
