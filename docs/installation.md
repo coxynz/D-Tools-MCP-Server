@@ -53,7 +53,7 @@ git --version
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/Saml1211/pavs-dtools-mcp.git
+git clone https://github.com/Saml1211/DTools-MCP-Server.git
 cd dtools-mcp
 ```
 
@@ -210,7 +210,7 @@ dtools-mcp
      "mcpServers": {
        "d-tools": {
          "command": "node",
-         "args": ["/path/to/pavs-dtools-mcp/dist/index.js"],
+         "args": ["/path/to/DTools-MCP-Server/dist/index.js"],
          "env": {
            "DTOOLS_API_URL": "https://api.d-tools.com",
            "DTOOLS_API_KEY": "your-dtools-api-key",
@@ -233,7 +233,7 @@ dtools-mcp
 The server uses stdio transport, compatible with any MCP client. Configure with:
 
 - **Command:** `node`
-- **Arguments: `/path/to/pavs-dtools-mcp/dist/index.js`
+- **Arguments: `/path/to/DTools-MCP-Server/dist/index.js`
 - **Environment:** Set `DTOOLS_API_URL` and `DTOOLS_API_KEY`
 
 ---

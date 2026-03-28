@@ -14,8 +14,8 @@ Thank you for your interest in contributing! This document provides guidelines a
 
 1. Fork and clone the repository:
    ```bash
-   git clone https://github.com/Saml1211/pavs-dtools-mcp.git
-   cd pavs-dtools-mcp
+   git clone https://github.com/Saml1211/DTools-MCP-Server.git
+   cd DTools-MCP-Server
    ```
 
 2. Install dependencies:

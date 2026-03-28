@@ -1,6 +1,6 @@
 # D-Tools MCP Server
 
-[![CI](https://github.com/Saml1211/pavs-dtools-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Saml1211/pavs-dtools-mcp/actions)
+[![CI](https://github.com/Saml1211/DTools-MCP-Server/actions/workflows/ci.yml/badge.svg)](https://github.com/Saml1211/DTools-MCP-Server/actions)
 ![Tests](https://img.shields.io/badge/Tests-172%2B%20passing-brightgreen)
 ![Node.js](https://img.shields.io/badge/node.js-%3E%3D%2018-brightgreen)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue)
@@ -19,8 +19,8 @@ MCP standardises how AI agents call external tools. Combining the two means Clau
 
 ```bash
 # 1. Clone and install
-git clone https://github.com/Saml1211/pavs-dtools-mcp.git
-cd pavs-dtools-mcp
+git clone https://github.com/Saml1211/DTools-MCP-Server.git
+cd DTools-MCP-Server
 npm install
 
 # 2. Configure
@@ -43,7 +43,7 @@ Edit your Claude Desktop config (`%APPDATA%/Claude/config.json` on Windows, `~/L
   "mcpServers": {
     "d-tools": {
       "command": "node",
-      "args": ["/path/to/pavs-dtools-mcp/dist/index.js"],
+      "args": ["/path/to/DTools-MCP-Server/dist/index.js"],
       "env": {
         "DTOOLS_API_URL": "https://api.d-tools.com",
         "DTOOLS_API_KEY": "your-dtools-api-key"
