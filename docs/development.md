@@ -70,8 +70,8 @@ dtools-mcp/
 
 ```bash
 # Fork and clone
-git clone https://github.com/Saml1211/DTools-MCP-Server.git
-cd DTools-MCP-Server
+git clone https://github.com/Saml1211/D-Tools-MCP-Server.git
+cd D-Tools-MCP-Server
 
 # Install dependencies
 npm install

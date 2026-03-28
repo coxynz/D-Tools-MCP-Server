@@ -320,7 +320,7 @@ The GitHub Actions workflow automatically:
 
 ### CI Status
 
-![CI](https://github.com/Saml1211/DTools-MCP-Server/actions/workflows/ci.yml/badge.svg)
+![CI](https://github.com/Saml1211/D-Tools-MCP-Server/actions/workflows/ci.yml/badge.svg)
 
 ---
 
