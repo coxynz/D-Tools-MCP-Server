@@ -39,10 +39,10 @@ The project includes comprehensive testing capabilities:
 
 ```bash
 # Run unit tests
-npm run test:run
+npm test
 
 # Run with coverage report
-npm run test:coverage
+npm run test:ci
 ```
 
 ### Test with Mock API
@@ -58,7 +58,7 @@ cp .env.test .env
 
 # Terminal 3: Run tests
 npm run build
-npm run test:run -- src/__tests__/integration.test.ts
+npm run test:integration
 ```
 
 ---
@@ -117,10 +117,10 @@ The mock server includes:
 
 ```bash
 # Run all unit tests
-npm run test:run
+npm test
 
 # Run specific test file
-npm run test:run -- src/__tests__/auth.test.ts
+npx vitest run src/__tests__/auth.test.ts
 
 # Run with watch mode (re-runs on file changes)
 npm test
@@ -224,7 +224,7 @@ curl -H "X-DTSI-ApiKey: $API_KEY" \
 ### View Coverage Report
 
 ```bash
-npm run test:coverage
+npm run test:ci
 ```
 
 Generates HTML report in `coverage/` directory:
@@ -320,7 +320,7 @@ The GitHub Actions workflow automatically:
 
 ### CI Status
 
-![CI](https://github.com/Saml1211/dtools-mcp/workflows/CI/badge.svg)
+![CI](https://github.com/Saml1211/pavs-dtools-mcp/actions/workflows/ci.yml/badge.svg)
 
 ---
 
@@ -328,7 +328,7 @@ The GitHub Actions workflow automatically:
 
 Before submitting changes:
 
-- [ ] Unit tests pass (`npm run test:run`)
+- [ ] Unit tests pass (`npm test`)
 - [ ] Linting passes (`npm run lint`)
 - [ ] Build succeeds (`npm run build`)
 - [ ] Integration tests pass (with mock API)
@@ -347,7 +347,7 @@ Before submitting changes:
 rm -rf node_modules dist
 npm install
 npm run build
-npm run test:run
+npm test
 ```
 
 ### Mock server connection refused
@@ -367,7 +367,7 @@ MOCK_API_PORT=3457 node mock-api/server.js
 
 ```bash
 # Run with longer timeout
-npm run test:run -- --timeout=30000
+npx vitest run --testTimeout=30000
 ```
 
 ### Coverage not generating
@@ -377,7 +377,7 @@ npm run test:run -- --timeout=30000
 mkdir -p coverage
 
 # Run with explicit reporter
-npm run test:coverage -- --reporter=html
+npm run test:ci -- --reporter=html
 ```
 
 ---

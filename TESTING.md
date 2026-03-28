@@ -72,11 +72,11 @@ This opens a web interface where you can:
 ### Approach 1: Unit Tests (Fastest)
 
 ```bash
-# Run all unit tests (no external dependencies)
-npm run test:run
+# Run all offline tests (no external dependencies)
+npm test
 
 # Run with coverage
-npm run test:coverage
+npm run test:ci
 ```
 
 These tests use mocked dependencies and run in ~3 seconds.
@@ -85,7 +85,7 @@ These tests use mocked dependencies and run in ~3 seconds.
 
 ```bash
 # The integration tests automatically start the mock server
-npm run test:run -- src/__tests__/integration.test.ts
+npm run test:integration
 ```
 
 Integration tests verify:
@@ -122,7 +122,7 @@ Test with Claude Desktop or other MCP clients:
   "mcpServers": {
     "d-tools": {
       "command": "node",
-      "args": ["/path/to/dtools-mcp/dist/index.js"],
+      "args": ["/path/to/pavs-dtools-mcp/dist/index.js"],
       "env": {
         "DTOOLS_API_URL": "http://localhost:3456",
         "DTOOLS_API_KEY": "test-api-key"
@@ -300,17 +300,17 @@ cat .env
 ### Tests failing
 ```bash
 # Run with verbose output
-npm run test:run -- --reporter=verbose
+npx vitest run --reporter=verbose
 
-# Run specific test file
-npm run test:run -- src/__tests__/integration.test.ts
+# Run a specific test file
+npx vitest run src/__tests__/integration.test.ts
 ```
 
 ## Proving It Works
 
 To demonstrate the MCP server works without real D-Tools:
 
-1. **Show Test Results**: Run `npm run test:coverage` - 96+ tests passing
+1. **Show Test Results**: Run `npm run test:ci` — 172+ tests passing
 2. **Interactive Demo**: Use MCP Inspector to show all tools working
 3. **API Logs**: Show mock server logs handling real HTTP requests
 4. **Documentation**: Point to this TESTING.md and integration test suite

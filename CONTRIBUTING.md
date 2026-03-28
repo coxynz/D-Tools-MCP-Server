@@ -14,8 +14,8 @@ Thank you for your interest in contributing! This document provides guidelines a
 
 1. Fork and clone the repository:
    ```bash
-   git clone https://github.com/Saml1211/dtools-mcp.git
-   cd dtools-mcp
+   git clone https://github.com/Saml1211/pavs-dtools-mcp.git
+   cd pavs-dtools-mcp
    ```
 
 2. Install dependencies:
@@ -52,7 +52,7 @@ Thank you for your interest in contributing! This document provides guidelines a
 
 3. Ensure all tests pass:
    ```bash
-   npm run test:run
+   npm test
    npm run build
    ```
 
@@ -119,21 +119,23 @@ feat: add project archiving tool
 To add a new MCP tool:
 
 1. Identify the appropriate tool file in `src/tools/`
-2. Add the tool using `server.tool()`:
+2. Add the tool using `server.tool()` — pass a raw-shape object (not `z.object()`):
    ```typescript
    server.tool(
      'my_tool_name',
-     z.object({ /* validation schema */ }),
-     async (args): Promise<ToolResponse> => {
+     'One-sentence description shown to LLM clients.',
+     { id: z.string().min(1) },         // raw shape, not z.object({...})
+     // @ts-ignore -- SDK v1.27 + TS 5.9 overload resolution; runtime is correct
+     async ({ id }) => {
        try {
-         const result = await client.myApiMethod(args);
+         const result = await client.myApiMethod(id);
          return {
            content: [{ type: 'text', text: JSON.stringify(result) }],
          };
-       } catch (err) {
+       } catch (err: any) {
          logger.error({ err }, 'Tool execution failed');
          return {
-           content: [{ type: 'text', text: `Error: ${getErrorMessage(err)}` }],
+           content: [{ type: 'text', text: `Error: ${err.message || String(err)}` }],
          };
        }
      }

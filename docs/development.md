@@ -70,8 +70,8 @@ dtools-mcp/
 
 ```bash
 # Fork and clone
-git clone https://github.com/Saml1211/dtools-mcp.git
-cd dtools-mcp
+git clone https://github.com/Saml1211/pavs-dtools-mcp.git
+cd pavs-dtools-mcp
 
 # Install dependencies
 npm install
@@ -84,7 +84,7 @@ cp .env.example .env
 npm run build
 
 # Run tests
-npm run test:run
+npm test
 ```
 
 ---
@@ -114,10 +114,10 @@ Edit source files in `src/`. Key patterns:
 npm run lint
 
 # Run tests
-npm run test:run
+npm test
 
 # Run with coverage
-npm run test:coverage
+npm run test:ci
 
 # Build
 npm run build
@@ -543,7 +543,7 @@ async function* listAllProjects(): AsyncGenerator<Project> {
 npm run build
 
 # Test
-npm run test:run
+npm test
 
 # Publish
 npm publish

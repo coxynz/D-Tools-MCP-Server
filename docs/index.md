@@ -14,7 +14,7 @@ A production-ready [Model Context Protocol (MCP)](https://modelcontextprotocol.i
 {: .fs-6 .fw-300 }
 
 [Get Started](#quick-start){: .btn .btn-primary .fs-5 .mb-4 .mb-md-0 .mr-2 }
-[View on GitHub](https://github.com/Saml1211/dtools-mcp){: .btn .fs-5 .mb-4 .mb-md-0 }
+[View on GitHub](https://github.com/Saml1211/pavs-dtools-mcp){: .btn .fs-5 .mb-4 .mb-md-0 }
 
 ---
 
@@ -63,7 +63,7 @@ MCP standardises how AI agents access external tools and data. By implementing t
 
 ```bash
 # Clone the repository
-git clone https://github.com/Saml1211/dtools-mcp.git
+git clone https://github.com/Saml1211/pavs-dtools-mcp.git
 cd dtools-mcp
 
 # Install dependencies
@@ -189,10 +189,10 @@ The server uses a modular architecture:
 
 ## Support
 
-- [GitHub Issues](https://github.com/Saml1211/dtools-mcp/issues)
+- [GitHub Issues](https://github.com/Saml1211/pavs-dtools-mcp/issues)
 - [Testing Guide](testing)
-- [Contributing Guidelines](https://github.com/Saml1211/dtools-mcp/blob/main/CONTRIBUTING.md)
+- [Contributing Guidelines](https://github.com/Saml1211/pavs-dtools-mcp/blob/main/CONTRIBUTING.md)
 
 ## License
 
-This project is licensed under the [MIT License](https://github.com/Saml1211/dtools-mcp/blob/main/LICENSE).
+This project is licensed under the [MIT License](https://github.com/Saml1211/pavs-dtools-mcp/blob/main/LICENSE).

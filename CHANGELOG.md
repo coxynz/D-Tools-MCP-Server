@@ -7,23 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- **Critical:** All 23 MCP tools were receiving the MCP request context instead of
+  user-provided arguments. Root cause: passing `z.object({...})` as the schema
+  argument to `server.tool()` caused the SDK to treat it as annotations rather than
+  `inputSchema`, so every D-Tools API call received `undefined` for all fields.
+  Fixed by passing a raw-shape object `{ field: z.schema() }` as the third arg.
+- Tool descriptions were never set (same registration bug); all 23 tools now have
+  description strings so LLM clients can discover and invoke them correctly.
+
 ### Added
-- Comprehensive test suite with Vitest (80 tests)
-- GitHub Actions CI/CD workflow
-- Custom error classes with structured error handling
-- Rate limiter with token bucket algorithm
-- Webhook event handlers for all entity types
-- Detailed JSDoc documentation for all tool modules
+- Comprehensive offline test suite expanded from 80 to 172+ tests:
+  - `mcp-protocol.test.ts` — end-to-end tool dispatch via InMemoryTransport
+  - `tool-logic.test.ts` — profitability and equipment-summary arithmetic
+  - Per-category dispatch suites for clients, catalogs, tasks, service orders,
+    and purchase orders (all offline, no mock API server required)
+  - `health.test.ts` — 9 tests covering API failure, config validation,
+    webhook/rate-limiter reporting, and server-status shape
+- `.env.example` with inline comments for every supported environment variable
+- `test:unit`, `test:mcp`, `test:all`, and `test:ci` npm scripts
 
 ### Changed
 - Updated MCP SDK from 0.5.1 to 1.27.1
 - Updated all dependencies to latest secure versions
-- Fixed Config type from `any` to proper TypeScript interface
-- Improved auth signature verification with length check
+- CI pipeline simplified: single Node 20 job, added `tsc --noEmit` step,
+  merged separate build job, added coverage artifact upload
+- `tsconfig.json`: excluded `src/__tests__` so SDK v1.27 unknown return types
+  do not cause `TS18046` errors (Vitest type-checks tests separately)
+- TypeScript badge updated to reflect installed version 5.9
 
-### Fixed
+### Fixed (earlier unreleased)
 - Removed all citation artifacts from codebase
 - Fixed security vulnerabilities in dependencies
+- Fixed Config type from `any` to proper TypeScript interface
+- Improved auth signature verification with length check
 - Fixed lint and format scripts in package.json
 
 ## [1.0.0] - 2026-03-03
