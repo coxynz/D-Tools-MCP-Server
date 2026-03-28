@@ -1,7 +1,7 @@
 # D-Tools MCP Server
 
 [![CI](https://github.com/Saml1211/dtools-mcp/workflows/CI/badge.svg)](https://github.com/Saml1211/dtools-mcp/actions)
-![Tests](https://img.shields.io/badge/Tests-96%2B%20passing-brightgreen)
+![Tests](https://img.shields.io/badge/Tests-172%2B%20passing-brightgreen)
 ![Node.js](https://img.shields.io/badge/node.js-%3E%3D%2018-brightgreen)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue)
 ![MCP](https://img.shields.io/badge/MCP-Protocol-orange)
