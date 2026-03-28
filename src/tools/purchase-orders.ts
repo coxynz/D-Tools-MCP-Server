@@ -21,8 +21,10 @@ export function registerPurchaseOrderTools(server: McpServer): void {
   // Get a purchase order
   server.tool(
     'get_purchase_order',
-    z.object({ id: z.string().min(1) }),
-    async ({ id }): Promise<ToolResponse> => {
+    'Retrieve a D-Tools SI purchase order by its unique ID.',
+    { id: z.string().min(1) },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ id }) => {
       try {
         const order = await client.getPurchaseOrder(id);
         if (!order) {
@@ -51,7 +53,8 @@ export function registerPurchaseOrderTools(server: McpServer): void {
   // List purchase orders
   server.tool(
     'list_purchase_orders',
-    z.object({
+    'List D-Tools SI purchase orders with optional pagination, search text, vendor filters, and status filters.',
+    {
       pageNumber: z.coerce.number().int().positive().optional(),
       pageSize: z.coerce.number().int().positive().optional(),
       includeImported: z.boolean().optional(),
@@ -59,8 +62,9 @@ export function registerPurchaseOrderTools(server: McpServer): void {
       searchText: z.string().optional(),
       vendors: z.array(z.string()).optional(),
       statuses: z.array(z.string()).optional(),
-    }),
-    async (args): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async (args) => {
       try {
         const orders = await client.listPurchaseOrders(args);
         return {

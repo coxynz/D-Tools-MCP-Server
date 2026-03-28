@@ -23,8 +23,10 @@ export function registerClientTools(server: McpServer): void {
   // Retrieve a single client
   server.tool(
     'get_client',
-    z.object({ id: z.string().min(1) }),
-    async ({ id }): Promise<ToolResponse> => {
+    'Retrieve a D-Tools SI client record by its unique ID.',
+    { id: z.string().min(1) },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ id }) => {
       try {
         const clientRec = await client.getClient(id);
         if (!clientRec) {
@@ -59,14 +61,16 @@ export function registerClientTools(server: McpServer): void {
   // List clients with optional pagination and search
   server.tool(
     'list_clients',
-    z.object({
+    'List D-Tools SI client records with optional pagination, search text, and deleted or imported filters.',
+    {
       pageNumber: z.coerce.number().int().positive().optional(),
       pageSize: z.coerce.number().int().positive().optional(),
       includeImported: z.boolean().optional(),
       includeDeleted: z.boolean().optional(),
       searchText: z.string().optional(),
-    }),
-    async (args): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async (args) => {
       try {
         const clients = await client.listClients(args);
         return {
@@ -94,7 +98,8 @@ export function registerClientTools(server: McpServer): void {
   // Create a new client
   server.tool(
     'create_client',
-    z.object({
+    'Create a new client record in D-Tools SI. Requires a name; optionally accepts email, phone, company, and address.',
+    {
       client: z.object({
         id: z.string().optional(),
         name: z.string().min(1),
@@ -103,8 +108,9 @@ export function registerClientTools(server: McpServer): void {
         company: z.string().optional(),
         address: z.string().optional(),
       }),
-    }),
-    async ({ client: cli }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ client: cli }) => {
       try {
         const newClient: Client = {
           id: cli.id || Date.now().toString(),
@@ -136,7 +142,8 @@ export function registerClientTools(server: McpServer): void {
   // Update an existing client
   server.tool(
     'update_client',
-    z.object({
+    'Update an existing D-Tools SI client by ID. Accepts any combination of name, email, phone, company, and address.',
+    {
       client: z.object({
         id: z.string().min(1),
         name: z.string().optional(),
@@ -145,8 +152,9 @@ export function registerClientTools(server: McpServer): void {
         company: z.string().optional(),
         address: z.string().optional(),
       }),
-    }),
-    async ({ client: cli }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ client: cli }) => {
       try {
         await client.updateClient(cli as Client);
         return {

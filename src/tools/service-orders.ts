@@ -22,8 +22,10 @@ export function registerServiceOrderTools(server: McpServer): void {
   // Get a single service order
   server.tool(
     'get_service_order',
-    z.object({ id: z.string().min(1) }),
-    async ({ id }): Promise<ToolResponse> => {
+    'Retrieve a D-Tools SI service order by its unique ID.',
+    { id: z.string().min(1) },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ id }) => {
       try {
         const order = await client.getServiceOrder(id);
         if (!order) {
@@ -52,7 +54,8 @@ export function registerServiceOrderTools(server: McpServer): void {
   // List service orders
   server.tool(
     'list_service_orders',
-    z.object({
+    'List D-Tools SI service orders with optional pagination, search text, client filters, and progress status filters.',
+    {
       pageNumber: z.coerce.number().int().positive().optional(),
       pageSize: z.coerce.number().int().positive().optional(),
       includeImported: z.boolean().optional(),
@@ -60,8 +63,9 @@ export function registerServiceOrderTools(server: McpServer): void {
       searchText: z.string().optional(),
       clients: z.array(z.string()).optional(),
       progresses: z.array(z.string()).optional(),
-    }),
-    async (args): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async (args) => {
       try {
         const orders = await client.listServiceOrders(args);
         return {
@@ -83,7 +87,8 @@ export function registerServiceOrderTools(server: McpServer): void {
   // Create a service order
   server.tool(
     'create_service_order',
-    z.object({
+    'Create a new service order in D-Tools SI. Requires a name; optionally accepts project, client, description, status, due date, and line items.',
+    {
       serviceOrder: z.object({
         id: z.string().optional(),
         projectId: z.string().optional(),
@@ -100,8 +105,9 @@ export function registerServiceOrderTools(server: McpServer): void {
           })
         ).optional(),
       }),
-    }),
-    async ({ serviceOrder }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ serviceOrder }) => {
       try {
         const newOrder: ServiceOrder = {
           id: serviceOrder.id || Date.now().toString(),

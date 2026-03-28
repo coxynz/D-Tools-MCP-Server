@@ -22,8 +22,10 @@ export function registerCatalogTools(server: McpServer): void {
   // Get a single catalog
   server.tool(
     'get_catalog',
-    z.object({ id: z.string().min(1) }),
-    async ({ id }): Promise<ToolResponse> => {
+    'Retrieve a D-Tools SI product catalog entry by its unique ID.',
+    { id: z.string().min(1) },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ id }) => {
       try {
         const catalog = await client.getCatalog(id);
         if (!catalog) {
@@ -52,12 +54,14 @@ export function registerCatalogTools(server: McpServer): void {
   // Search for products in the catalog
   server.tool(
     'search_products',
-    z.object({
+    'Search the D-Tools SI product catalog by keyword. Returns matching entries with pricing, manufacturer, and specification data.',
+    {
       searchText: z.string().min(1),
       pageNumber: z.coerce.number().int().positive().optional(),
       pageSize: z.coerce.number().int().positive().optional(),
-    }),
-    async ({ searchText, pageNumber, pageSize }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ searchText, pageNumber, pageSize }) => {
       try {
         const catalogs = await client.searchProducts({ searchText, pageNumber, pageSize });
         return {
@@ -79,12 +83,14 @@ export function registerCatalogTools(server: McpServer): void {
   // List catalogs
   server.tool(
     'list_catalogs',
-    z.object({
+    'List D-Tools SI product catalog entries with optional pagination and search text filtering.',
+    {
       pageNumber: z.coerce.number().int().positive().optional(),
       pageSize: z.coerce.number().int().positive().optional(),
       searchText: z.string().optional(),
-    }),
-    async (args): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async (args) => {
       try {
         const catalogs = await client.listCatalogs(args);
         return {

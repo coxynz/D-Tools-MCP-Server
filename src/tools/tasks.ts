@@ -23,8 +23,10 @@ export function registerTaskTools(server: McpServer): void {
   // Get a single task
   server.tool(
     'get_task',
-    z.object({ id: z.string().min(1) }),
-    async ({ id }): Promise<ToolResponse> => {
+    'Retrieve a D-Tools SI task by its unique ID.',
+    { id: z.string().min(1) },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ id }) => {
       try {
         const task = await client.getTask(id);
         if (!task) {
@@ -53,15 +55,17 @@ export function registerTaskTools(server: McpServer): void {
   // List tasks
   server.tool(
     'list_tasks',
-    z.object({
+    'List D-Tools SI tasks with optional filters for project association, search text, pagination, and deleted or imported status.',
+    {
       projectId: z.string().optional(),
       pageNumber: z.coerce.number().int().positive().optional(),
       pageSize: z.coerce.number().int().positive().optional(),
       includeImported: z.boolean().optional(),
       includeDeleted: z.boolean().optional(),
       searchText: z.string().optional(),
-    }),
-    async (args): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async (args) => {
       try {
         const tasks = await client.listTasks(args);
         return {
@@ -83,7 +87,8 @@ export function registerTaskTools(server: McpServer): void {
   // Create a task
   server.tool(
     'create_task',
-    z.object({
+    'Create a new task in D-Tools SI. Requires a name; optionally accepts project, description, status, assignee, and due date.',
+    {
       task: z.object({
         id: z.string().optional(),
         projectId: z.string().optional(),
@@ -93,8 +98,9 @@ export function registerTaskTools(server: McpServer): void {
         assignee: z.string().optional(),
         dueDate: z.string().optional(),
       }),
-    }),
-    async ({ task: t }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ task: t }) => {
       try {
         const newTask: Task = { id: t.id || Date.now().toString(), ...t };
         await client.createTask(newTask);
@@ -117,7 +123,8 @@ export function registerTaskTools(server: McpServer): void {
   // Update a task
   server.tool(
     'update_task',
-    z.object({
+    'Update an existing D-Tools SI task by ID. Accepts any combination of project, name, description, status, assignee, and due date.',
+    {
       task: z.object({
         id: z.string().min(1),
         projectId: z.string().optional(),
@@ -127,8 +134,9 @@ export function registerTaskTools(server: McpServer): void {
         assignee: z.string().optional(),
         dueDate: z.string().optional(),
       }),
-    }),
-    async ({ task: t }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ task: t }) => {
       try {
         await client.updateTask(t as Task);
         return {

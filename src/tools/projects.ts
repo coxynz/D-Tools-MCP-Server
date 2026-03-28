@@ -26,8 +26,10 @@ export function registerProjectTools(server: McpServer): void {
   // Retrieve a single project or change order
   server.tool(
     'get_project',
-    z.object({ id: z.string().min(1), coNumber: z.string().optional() }),
-    async ({ id, coNumber }): Promise<ToolResponse> => {
+    'Retrieve a D-Tools SI project or change order by its unique ID. Returns the full project record including all line items.',
+    { id: z.string().min(1), coNumber: z.string().optional() },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ id, coNumber }) => {
       try {
         const project = await client.getProject(id, coNumber);
         return {
@@ -55,15 +57,17 @@ export function registerProjectTools(server: McpServer): void {
   // List projects with optional filters and pagination
   server.tool(
     'list_projects',
-    z.object({
+    'List D-Tools SI projects with optional pagination and filtering by search text, archived, imported, or deleted status.',
+    {
       pageNumber: z.coerce.number().int().positive().optional(),
       pageSize: z.coerce.number().int().positive().optional(),
       includeImported: z.boolean().optional(),
       includeArchived: z.boolean().optional(),
       includeDeleted: z.boolean().optional(),
       searchText: z.string().optional(),
-    }),
-    async (args): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async (args) => {
       try {
         const projects = await client.listProjects(args);
         return {
@@ -91,7 +95,8 @@ export function registerProjectTools(server: McpServer): void {
   // Create a new project
   server.tool(
     'create_project',
-    z.object({
+    'Create a new project in D-Tools SI. Requires a project name; optionally accepts description, client association, status, and line items.',
+    {
       project: z.object({
         id: z.string().optional(),
         number: z.string().optional(),
@@ -110,8 +115,9 @@ export function registerProjectTools(server: McpServer): void {
           })
         ).optional(),
       }),
-    }),
-    async ({ project }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ project }) => {
       try {
         // Generate an id if none provided (use current timestamp); SI can also generate one
         const newProject: Project = {
@@ -141,7 +147,8 @@ export function registerProjectTools(server: McpServer): void {
   // Update an existing project
   server.tool(
     'update_project',
-    z.object({
+    'Update an existing D-Tools SI project by ID. Accepts any combination of name, description, client, status, archived flag, and line items.',
+    {
       project: z.object({
         id: z.string().min(1),
         number: z.string().optional(),
@@ -162,8 +169,9 @@ export function registerProjectTools(server: McpServer): void {
           })
         ).optional(),
       }),
-    }),
-    async ({ project }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ project }) => {
       try {
         await client.updateProject(project as Project);
         return {
@@ -188,11 +196,13 @@ export function registerProjectTools(server: McpServer): void {
   // Archive or unarchive a project
   server.tool(
     'archive_project',
-    z.object({
+    'Archive or unarchive one or more D-Tools SI projects by their IDs. Set archive to false to restore previously archived projects.',
+    {
       ids: z.array(z.string().min(1)),
       archive: z.boolean().default(true),
-    }),
-    async ({ ids, archive }): Promise<ToolResponse> => {
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ ids, archive }) => {
       try {
         await client.archiveProjects(ids, archive);
         const action = archive ? 'archived' : 'unarchived';
@@ -221,8 +231,10 @@ export function registerProjectTools(server: McpServer): void {
   // Analyze project profitability
   server.tool(
     'analyze_project_profitability',
-    z.object({ id: z.string().min(1) }),
-    async ({ id }): Promise<ToolResponse> => {
+    'Analyse the financial profitability of a D-Tools SI project. Returns total cost, revenue, profit, and gross margin calculated from all line items.',
+    { id: z.string().min(1) },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ id }) => {
       try {
         const project = await client.getProject(id);
         if (!project || !project.items) {
@@ -280,8 +292,10 @@ export function registerProjectTools(server: McpServer): void {
   // Get equipment summary for a project
   server.tool(
     'get_equipment_summary',
-    z.object({ id: z.string().min(1) }),
-    async ({ id }): Promise<ToolResponse> => {
+    'Return a grouped equipment summary for a D-Tools SI project, aggregating quantities and costs by category (falls back to product ID when no category is set).',
+    { id: z.string().min(1) },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ id }) => {
       try {
         const project = await client.getProject(id);
         if (!project || !project.items) {

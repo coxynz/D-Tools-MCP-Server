@@ -23,8 +23,8 @@ export function registerHealthTools(server: McpServer): void {
   // Comprehensive health check
   server.tool(
     'health_check',
-    z.object({}).optional(),
-    async (): Promise<ToolResponse> => {
+    'Run a comprehensive health check verifying D-Tools API connectivity, configuration, webhook handler registration, and rate limiter status.',
+    async () => {
       const startTime = Date.now();
       const checks: Record<string, { status: 'ok' | 'error'; message?: string }> = {};
 
@@ -89,8 +89,8 @@ export function registerHealthTools(server: McpServer): void {
   // Quick status check
   server.tool(
     'server_status',
-    z.object({}).optional(),
-    async (): Promise<ToolResponse> => {
+    'Return a quick status snapshot of the MCP server process, including uptime, memory usage, and Node.js version.',
+    async () => {
       const status = {
         status: 'running',
         timestamp: new Date().toISOString(),
