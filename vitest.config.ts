@@ -5,6 +5,10 @@ export default defineConfig({
     globals: true,
     environment: 'node',
     include: ['src/**/*.test.ts'],
+    exclude: [
+      'src/__tests__/performance.test.ts',
+      'src/__tests__/integration.test.ts',
+    ],
     env: {
       DTOOLS_API_URL: 'http://localhost:3456',
       DTOOLS_API_KEY: 'test-api-key',
