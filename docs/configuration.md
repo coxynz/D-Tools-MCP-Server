@@ -24,6 +24,20 @@ Complete reference for all configuration options and environment variables.
 
 All configuration is handled through environment variables, loaded from a `.env` file or the system environment.
 
+### Configuration Precedence
+
+When the same variable is set in multiple places, the resolution order is:
+
+1. **Host JSON `env` block** (e.g., Claude Desktop config, `.mcp.json`) — **highest priority**
+2. **Shell/system environment variables**
+3. **`.env` file** — **lowest priority** (dotenv never overrides an already-set variable)
+
+{: .important }
+> The config object and HTTP client are **cached as singletons at first use**. After changing `.env`, environment variables, or host config, you **must restart the server** for changes to take effect.
+
+{: .warning }
+> A stale value in a host `env` block silently beats a corrected `.env`. If auth misbehaves after editing `.env`, run `health_check` first — it now reports the **resolved URL**, a **key fingerprint**, and the **provenance source map** showing which source provided each value.
+
 ### Required Variables
 
 | Variable | Description | Example |
@@ -38,6 +52,18 @@ All configuration is handled through environment variables, loaded from a `.env`
 | `LOG_LEVEL` | Logging verbosity | `info` | `trace`, `debug`, `info`, `warn`, `error`, `fatal` |
 | `WEBHOOK_PORT` | Port for webhook listener | (disabled) | Any valid port number |
 | `WEBHOOK_SECRET` | Secret for webhook signature | (none) | Any string |
+
+### URL Convention Compatibility
+
+The sibling project `backend-prototype` uses `DTOOLS_BASE_URL=https://api.d-tools.com/SI/` (path-in-base convention). This server uses `DTOOLS_API_URL` with `/SI` in request paths.
+
+Since **v1.0.1**, the server normalizes `DTOOLS_API_URL` at startup — it accepts both shapes:
+
+- Bare base: `https://api.d-tools.com`
+- Path-in-base: `https://api.d-tools.com/SI` or `https://api.d-tools.com/SI/`
+- Trailing slashes and whitespace are also cleaned up automatically
+
+This means you can safely point `DTOOLS_API_URL` at either convention's value and the server will always compose correct `/SI/Subscribe/...` paths. Note that the shapes are **not interchangeable in the other direction** — `backend-prototype` expects its own convention.
 
 ---
 

@@ -216,8 +216,9 @@ The SI API uses a queue-based model: `Publish/…` endpoints write changes, `Sub
 
 | Symptom | Fix |
 |---|---|
-| Tools not listed in host | Ensure the server process started and logged `D-Tools MCP server started`. Check `DTOOLS_API_KEY`. |
-| 401 Unauthorized | Invalid or missing `DTOOLS_API_KEY` in `.env`. |
+| Tools not listed in host / server dies instantly | Check for stdout pollution from dotenv banner (fixed in v1.0.1). Run `npm start` standalone to see stderr output — if the server crashes silently under a host, the JSON-RPC handshake may be corrupted by unexpected stdout content. |
+| 401 Unauthorized | Invalid or missing `DTOOLS_API_KEY` in `.env`. Also: a host `env` block may be overriding `.env` with a stale key — run `health_check` and check the provenance source map to see which value is winning. |
+| 401 after editing `.env` (but key is correct) | Host env overrides `.env` (config precedence: host JSON > shell > `.env`). Run `health_check` and inspect the `source` map and `apiKeyFingerprint` — a key from the wrong source will be flagged there. |
 | Empty list responses | SI only returns data that has been published to the queue. Use `searchText` or narrow filters. |
 | Repeated timeouts | The client retries 3× with exponential backoff. Check network access to `api.d-tools.com`. |
 
