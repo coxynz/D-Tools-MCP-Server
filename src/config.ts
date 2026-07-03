@@ -8,7 +8,7 @@ import dotenv from 'dotenv';
  * missing required fields will throw at startup.  Optional webhook fields
  * allow the webhook listener to be disabled entirely.
  */
-dotenv.config();
+dotenv.config({ quiet: true });
 
 // Define a schema for all supported configuration keys.  The Zod library
 // enforces type safety at runtime and provides helpful error messages when
