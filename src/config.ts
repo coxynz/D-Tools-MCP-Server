@@ -17,7 +17,8 @@ dotenv.config({ quiet: true });
 const ConfigSchema = z.object({
   DTOOLS_API_URL: z
     .string()
-    .url('DTOOLS_API_URL must be a valid URL pointing at the D‑Tools API base'),
+    .transform((s) => s.trim().replace(/\/+$/, '').replace(/\/SI$/i, ''))
+    .pipe(z.string().url('DTOOLS_API_URL must be a valid URL pointing at the D‑Tools API base')),
   DTOOLS_API_KEY: z
     .string()
     .min(1, 'DTOOLS_API_KEY is required and should contain your API key'),
