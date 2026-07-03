@@ -5,7 +5,7 @@ import client from '../lib/dtools-client.js';
 import logger from '../logger.js';
 import { getWebhookHandlers } from '../lib/webhook-handlers.js';
 import { defaultRateLimiter } from '../lib/rate-limiter.js';
-import { getConfig } from '../config.js';
+import { getConfig, getConfigProvenance } from '../config.js';
 
 /**
  * Register health check tools with the MCP server.
@@ -64,6 +64,33 @@ export function registerHealthTools(server: McpServer): void {
         message: `${rateLimitStatus.remaining}/${rateLimitStatus.limit} requests remaining`,
       };
 
+      // Build config diagnostics: resolved URL, key fingerprint, provenance map
+      let configDiagnostics: Record<string, unknown> | null = null;
+      try {
+        const cfg = getConfig();
+        const provenance = getConfigProvenance();
+        const sourceMap: Record<string, string> = {};
+        for (const k of provenance.fromHostEnv) sourceMap[k] = 'hostEnv';
+        for (const k of provenance.fromDotenv) sourceMap[k] = 'dotenv';
+
+        const rawKey = cfg.DTOOLS_API_KEY || '';
+        const fingerprint = rawKey.length > 0
+          ? `${rawKey.slice(0, 4)}…(${rawKey.length} chars)`
+          : '(not set)';
+
+        configDiagnostics = {
+          resolvedApiUrl: cfg.DTOOLS_API_URL,
+          apiKeyFingerprint: fingerprint,
+          source: sourceMap,
+          note: 'Config and HTTP client are cached at first use — restart the server after changing env or .env. Host-provided env always overrides .env.',
+        };
+      } catch (err: any) {
+        configDiagnostics = {
+          error: err.message || String(err),
+          note: 'Config and HTTP client are cached at first use — restart the server after changing env or .env. Host-provided env always overrides .env.',
+        };
+      }
+
       const responseTime = Date.now() - startTime;
       const overallStatus = Object.values(checks).every((c) => c.status === 'ok') ? 'healthy' : 'degraded';
 
@@ -72,6 +99,7 @@ export function registerHealthTools(server: McpServer): void {
         timestamp: new Date().toISOString(),
         responseTimeMs: responseTime,
         version: process.env.npm_package_version || '1.0.0',
+        config: configDiagnostics,
         checks,
       };
 

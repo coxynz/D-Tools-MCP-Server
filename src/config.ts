@@ -7,8 +7,52 @@ import dotenv from 'dotenv';
  * The schema is intentionally strict: unknown values will be stripped and
  * missing required fields will throw at startup.  Optional webhook fields
  * allow the webhook listener to be disabled entirely.
+ *
+ * We capture the environment key set BEFORE dotenv modifies process.env so
+ * that we can later report which keys were provided by the host (shell,
+ * Claude Desktop config, .mcp.json env block) vs. loaded from .env.  This
+ * provenance info is surfaced by health_check to help diagnose footguns
+ * where a host env value silently beats a corrected .env.
  */
-dotenv.config({ quiet: true });
+
+// Snapshot the keys that existed before dotenv runs.  Keys present here
+// came from the host (shell / config json / .mcp.json env).  Keys that
+// appear in dotenv's parsed result but were NOT present before came from
+// the .env file (dotenv never overrides existing vars unless { override:
+// true } is set).
+const preExistingKeys = new Set(Object.keys(process.env));
+const dotenvResult = dotenv.config({ quiet: true });
+const dotenvParsedKeys = new Set(Object.keys(dotenvResult.parsed || {}));
+
+// The config keys we care about for provenance reporting.
+const TRACKED_KEYS = ['DTOOLS_API_URL', 'DTOOLS_API_KEY', 'LOG_LEVEL', 'WEBHOOK_PORT', 'WEBHOOK_SECRET'] as const;
+
+/**
+ * Compute the provenance of each tracked configuration key.
+ * - "hostEnv" — key was already present in process.env before dotenv ran
+ * - "dotenv"  — key was injected by dotenv from the .env file
+ * - "none"    — key is not set in the environment at all (defaults, etc.)
+ */
+export interface ConfigProvenance {
+  fromDotenv: string[];
+  fromHostEnv: string[];
+}
+
+export function getConfigProvenance(): ConfigProvenance {
+  const fromHostEnv: string[] = [];
+  const fromDotenv: string[] = [];
+
+  for (const key of TRACKED_KEYS) {
+    if (preExistingKeys.has(key)) {
+      fromHostEnv.push(key);
+    } else if (dotenvParsedKeys.has(key)) {
+      fromDotenv.push(key);
+    }
+    // If neither, the key is not set at all — omit from both lists.
+  }
+
+  return { fromDotenv, fromHostEnv };
+}
 
 // Define a schema for all supported configuration keys.  The Zod library
 // enforces type safety at runtime and provides helpful error messages when
@@ -83,7 +127,7 @@ export function resetConfig(): void {
  * Parsed and validated configuration object. Accessing this singleton
  * anywhere in the codebase guarantees that the values have passed Zod
  * validation. If validation fails an error will be thrown.
- * 
+ *
  * @deprecated Use getConfig() instead for lazy evaluation
  */
 const config: Config = new Proxy({} as Config, {

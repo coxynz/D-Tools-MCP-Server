@@ -37,12 +37,16 @@ vi.mock('../config.js', () => ({
     DTOOLS_API_URL: 'http://localhost:3456',
     DTOOLS_API_KEY: 'test-api-key',
   })),
+  getConfigProvenance: vi.fn(() => ({
+    fromHostEnv: ['DTOOLS_API_URL'],
+    fromDotenv: ['DTOOLS_API_KEY'],
+  })),
 }));
 
 import dtoolsClient from '../lib/dtools-client.js';
 import { getWebhookHandlers } from '../lib/webhook-handlers.js';
 import { defaultRateLimiter } from '../lib/rate-limiter.js';
-import { getConfig } from '../config.js';
+import { getConfig, getConfigProvenance } from '../config.js';
 
 const mc = dtoolsClient as Record<string, ReturnType<typeof vi.fn>>;
 const mockGetWebhookHandlers = getWebhookHandlers as ReturnType<typeof vi.fn>;
@@ -163,6 +167,80 @@ describe('callTool: health_check', () => {
     expect(typeof data.responseTimeMs).toBe('number');
     expect(data.responseTimeMs).toBeGreaterThanOrEqual(0);
     expect(typeof data.timestamp).toBe('string');
+  });
+
+  // -----------------------------------------------------------------------
+  // health_check — config diagnostics (A3)
+  // -----------------------------------------------------------------------
+
+  it('includes config diagnostics with resolved URL, fingerprint, source map', async () => {
+    mc.listProjects.mockResolvedValueOnce([]);
+    (getConfigProvenance as ReturnType<typeof vi.fn>).mockReturnValueOnce({
+      fromHostEnv: ['DTOOLS_API_URL'],
+      fromDotenv: ['DTOOLS_API_KEY'],
+    });
+
+    const result = await mcpClient.callTool({ name: 'health_check', arguments: {} });
+
+    const data = JSON.parse((result.content[0] as any).text);
+    expect(data.config).toBeDefined();
+    expect(data.config.resolvedApiUrl).toBe('http://localhost:3456');
+    expect(data.config.apiKeyFingerprint).toBeDefined();
+    expect(data.config.source).toEqual({
+      DTOOLS_API_URL: 'hostEnv',
+      DTOOLS_API_KEY: 'dotenv',
+    });
+    expect(data.config.note).toContain('restart');
+    expect(data.config.note).toContain('Host-provided env always overrides');
+  });
+
+  it('key fingerprint never leaks the full key', async () => {
+    mc.listProjects.mockResolvedValueOnce([]);
+    // getConfig is called twice in health_check (old check + config diagnostics),
+    // so use mockReturnValue (not Once) to ensure consistent return for both calls.
+    mockGetConfig.mockReturnValue({
+      DTOOLS_API_URL: 'http://localhost:3456',
+      DTOOLS_API_KEY: 'sk-a-very-long-secret-api-key-for-testing',
+    });
+
+    const result = await mcpClient.callTool({ name: 'health_check', arguments: {} });
+
+    const data = JSON.parse((result.content[0] as any).text);
+    const fp = data.config.apiKeyFingerprint;
+    // Must not contain the full key
+    expect(fp).not.toContain('sk-a-very-long-secret-api-key-for-testing');
+    // Format: first 4 chars + …(length chars)
+    expect(fp).toMatch(/^sk-a…\(\d+ chars\)$/);
+  });
+
+  it('key fingerprint shows (not set) when key is empty', async () => {
+    mc.listProjects.mockResolvedValueOnce([]);
+    mockGetConfig.mockReturnValue({
+      DTOOLS_API_URL: 'http://localhost:3456',
+      DTOOLS_API_KEY: '',
+    });
+
+    const result = await mcpClient.callTool({ name: 'health_check', arguments: {} });
+
+    const data = JSON.parse((result.content[0] as any).text);
+    expect(data.config.apiKeyFingerprint).toBe('(not set)');
+  });
+
+  it('config diagnostics handles parse errors gracefully', async () => {
+    mc.listProjects.mockResolvedValueOnce([]);
+    // Need to throw on the FIRST call (config diagnostics section), but the
+    // old config check also calls getConfig.  Throw on both calls.
+    mockGetConfig.mockImplementation(() => {
+      throw new Error('Zod validation exploded');
+    });
+
+    const result = await mcpClient.callTool({ name: 'health_check', arguments: {} });
+
+    const data = JSON.parse((result.content[0] as any).text);
+    expect(typeof data.config.error).toBe('string');
+    expect(data.config.error).toContain('Zod validation exploded');
+    expect(typeof data.config.note).toBe('string');
+    expect(data.config.note).toContain('restart');
   });
 });
 
