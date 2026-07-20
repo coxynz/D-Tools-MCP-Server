@@ -185,6 +185,30 @@ export function getErrorMessage(error: unknown): string {
 }
 
 /**
+ * Extract the most useful message from a caught error. Axios only surfaces
+ * "Request failed with status code 400" by default -- the D-Tools API's
+ * actual validation reason lives in the response body, which this pulls out
+ * instead of leaving callers blind to it.
+ */
+export function formatApiError(error: unknown): string {
+  const err = error as { message?: string; response?: { data?: unknown } };
+  const data = err?.response?.data as
+    | string
+    | { message?: string; Message?: string; error?: string }
+    | undefined;
+
+  if (data) {
+    const detail =
+      typeof data === 'string'
+        ? data
+        : data.message || data.Message || data.error || JSON.stringify(data);
+    return `${err.message} — ${detail}`;
+  }
+
+  return getErrorMessage(error);
+}
+
+/**
  * Helper to convert unknown error to DToolsError
  */
 export function toDToolsError(error: unknown): DToolsError {

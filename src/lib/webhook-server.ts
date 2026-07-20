@@ -64,6 +64,12 @@ export function startWebhookServer({ handlers }: WebhookOptions): void {
       res.writeHead(500).end('Internal server error');
     }
   });
+  server.on('error', (err: any) => {
+    // A port clash (EADDRINUSE) must NOT crash the whole process — the MCP
+    // server is far more important than the optional webhook listener. Log and
+    // continue so the parent MCP stdio server keeps running.
+    logger.error({ err }, 'Webhook listener failed to start; continuing without it');
+  });
   server.listen(port, () => {
     logger.info({ port }, 'Webhook listener started');
   });

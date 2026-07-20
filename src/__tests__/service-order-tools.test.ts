@@ -37,6 +37,8 @@ vi.mock('../lib/dtools-client.js', () => ({
     listPurchaseOrders: vi.fn(),
   },
   getClient: vi.fn(),
+  describePublishResult: (entityLabel: string, name: string, result: any, action: string = 'created') =>
+    result?.statusId === 2 ? `${entityLabel} ${name} ${action} successfully` : `${entityLabel} ${name} pending`,
 }));
 
 const mc = dtoolsClient as Record<string, ReturnType<typeof vi.fn>>;
@@ -113,7 +115,7 @@ describe('callTool: list_service_orders', () => {
 
 describe('callTool: create_service_order', () => {
   it('calls createServiceOrder once and returns success text', async () => {
-    mc.createServiceOrder.mockResolvedValueOnce({});
+    mc.createServiceOrder.mockResolvedValueOnce({ statusId: 2 });
 
     const result = await mcpClient.callTool({
       name: 'create_service_order',

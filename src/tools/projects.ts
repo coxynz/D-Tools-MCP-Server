@@ -1,7 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import z from 'zod';
-import client from '../lib/dtools-client.js';
+import client, { describePublishResult } from '../lib/dtools-client.js';
 import logger from '../logger.js';
+import { formatApiError } from '../lib/errors.js';
 import { Project, ProjectItem } from '../types/dtools.js';
 import { ToolResponse } from '../types/mcp.js';
 
@@ -95,41 +96,27 @@ export function registerProjectTools(server: McpServer): void {
   // Create a new project
   server.tool(
     'create_project',
-    'Create a new project in D-Tools SI. Requires a project name; optionally accepts description, client association, status, and line items.',
+    'Create a new project in D-Tools SI. Requires a project name; optionally accepts a client name (D-Tools resolves or creates the client by that name -- no separate client record needed), description, and status. Line items (BOM) are NOT set here -- publish them with add_project_items after the project exists.',
     {
       project: z.object({
         id: z.string().optional(),
         number: z.string().optional(),
         name: z.string().min(1),
         description: z.string().optional(),
-        clientId: z.string().optional(),
+        client: z.string().optional(),
         status: z.string().optional(),
-        items: z.array(
-          z.object({
-            productId: z.string().min(1),
-            quantity: z.number().optional(),
-            cost: z.number().optional(),
-            price: z.number().optional(),
-            name: z.string().optional(),
-            category: z.string().optional(),
-          })
-        ).optional(),
       }),
     },
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ project }) => {
       try {
-        // Generate an id if none provided (use current timestamp); SI can also generate one
-        const newProject: Project = {
-          id: project.id || Date.now().toString(),
-          ...project,
-        };
-        await client.createProject(newProject);
+        const newProject: Project = { ...project } as Project;
+        const result = await client.createProject(newProject);
         return {
           content: [
             {
               type: 'text',
-              text: `Project ${newProject.name} created successfully`,
+              text: describePublishResult('Project', newProject.name, result),
             },
           ],
         };
@@ -137,7 +124,7 @@ export function registerProjectTools(server: McpServer): void {
         logger.error({ err }, 'Failed to create project');
         return {
           content: [
-            { type: 'text', text: `Error creating project: ${err.message || String(err)}` },
+            { type: 'text', text: `Error creating project: ${formatApiError(err)}` },
           ],
         };
       }
@@ -147,38 +134,26 @@ export function registerProjectTools(server: McpServer): void {
   // Update an existing project
   server.tool(
     'update_project',
-    'Update an existing D-Tools SI project by ID. Accepts any combination of name, description, client, status, archived flag, and line items.',
+    'Update an existing D-Tools SI project by ID. Accepts any combination of name, description, client, and status; unspecified fields (and the project BOM and locations) are preserved. To change the BOM, use add_project_items.',
     {
       project: z.object({
         id: z.string().min(1),
         number: z.string().optional(),
         name: z.string().optional(),
         description: z.string().optional(),
-        clientId: z.string().optional(),
+        client: z.string().optional(),
         status: z.string().optional(),
-        archived: z.boolean().optional(),
-        items: z.array(
-          z.object({
-            id: z.string().optional(),
-            productId: z.string().min(1),
-            quantity: z.number().optional(),
-            cost: z.number().optional(),
-            price: z.number().optional(),
-            name: z.string().optional(),
-            category: z.string().optional(),
-          })
-        ).optional(),
       }),
     },
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ project }) => {
       try {
-        await client.updateProject(project as Project);
+        const result = await client.updateProject(project as Project);
         return {
           content: [
             {
               type: 'text',
-              text: `Project ${project.id} updated successfully`,
+              text: describePublishResult('Project', project.id, result, 'updated'),
             },
           ],
         };
@@ -186,7 +161,53 @@ export function registerProjectTools(server: McpServer): void {
         logger.error({ err }, 'Failed to update project');
         return {
           content: [
-            { type: 'text', text: `Error updating project: ${err.message || String(err)}` },
+            { type: 'text', text: `Error updating project: ${formatApiError(err)}` },
+          ],
+        };
+      }
+    }
+  );
+
+  // Add line items (BOM) to an existing project
+  server.tool(
+    'add_project_items',
+    'Add line items (BOM) to an existing D-Tools SI project. Add-only. Each item needs a catalog componentId (the product Id from search_products / get_catalog, NOT the catalog container id) and a locationId (a project Location Id from get_project, e.g. "2"). quantity defaults to 1, typeId to 1 (Product). Item imports often travel a slower sync pass and report as "still pending" -- that is a successful queue, not a failure.',
+    {
+      projectId: z.string().min(1),
+      items: z
+        .array(
+          z.object({
+            componentId: z.string().min(1),
+            quantity: z.number().optional(),
+            locationId: z.string().optional(),
+            description: z.string().optional(),
+            typeId: z.number().optional(),
+          })
+        )
+        .min(1),
+    },
+    // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
+    async ({ projectId, items }) => {
+      try {
+        const result = await client.addProjectItems(projectId, items);
+        return {
+          content: [
+            {
+              type: 'text',
+              text: describePublishResult(
+                `${items.length} item(s) to project`,
+                projectId,
+                result,
+                'updated'
+              ),
+            },
+          ],
+        };
+      } catch (err: any) {
+        logger.error({ err }, 'Failed to add project items');
+        return {
+          content: [
+            { type: 'text', text: `Error adding project items: ${formatApiError(err)}` },
           ],
         };
       }

@@ -1,7 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import z from 'zod';
-import client from '../lib/dtools-client.js';
+import client, { describePublishResult } from '../lib/dtools-client.js';
 import logger from '../logger.js';
+import { formatApiError } from '../lib/errors.js';
 import { Task } from '../types/dtools.js';
 import { ToolResponse } from '../types/mcp.js';
 
@@ -91,7 +92,7 @@ export function registerTaskTools(server: McpServer): void {
     {
       task: z.object({
         id: z.string().optional(),
-        projectId: z.string().optional(),
+        projectId: z.string().min(1).describe('Required — the target project must already exist in SI, or the publish 400s.'),
         name: z.string().min(1),
         description: z.string().optional(),
         status: z.string().optional(),
@@ -102,18 +103,18 @@ export function registerTaskTools(server: McpServer): void {
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ task: t }) => {
       try {
-        const newTask: Task = { id: t.id || Date.now().toString(), ...t };
-        await client.createTask(newTask);
+        const newTask: Task = { ...t } as Task;
+        const result = await client.createTask(newTask);
         return {
           content: [
-            { type: 'text', text: `Task ${newTask.name} created successfully` },
+            { type: 'text', text: describePublishResult('Task', newTask.name, result) },
           ],
         };
       } catch (err: any) {
         logger.error({ err }, 'Failed to create task');
         return {
           content: [
-            { type: 'text', text: `Error creating task: ${err.message || String(err)}` },
+            { type: 'text', text: `Error creating task: ${formatApiError(err)}` },
           ],
         };
       }
@@ -138,17 +139,17 @@ export function registerTaskTools(server: McpServer): void {
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ task: t }) => {
       try {
-        await client.updateTask(t as Task);
+        const result = await client.updateTask(t as Task);
         return {
           content: [
-            { type: 'text', text: `Task ${t.id} updated successfully` },
+            { type: 'text', text: describePublishResult('Task', t.id, result, 'updated') },
           ],
         };
       } catch (err: any) {
         logger.error({ err }, 'Failed to update task');
         return {
           content: [
-            { type: 'text', text: `Error updating task: ${err.message || String(err)}` },
+            { type: 'text', text: `Error updating task: ${formatApiError(err)}` },
           ],
         };
       }

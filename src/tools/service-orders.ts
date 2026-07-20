@@ -1,7 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import z from 'zod';
-import client from '../lib/dtools-client.js';
+import client, { describePublishResult } from '../lib/dtools-client.js';
 import logger from '../logger.js';
+import { formatApiError } from '../lib/errors.js';
 import { ServiceOrder } from '../types/dtools.js';
 import { ToolResponse } from '../types/mcp.js';
 
@@ -109,21 +110,18 @@ export function registerServiceOrderTools(server: McpServer): void {
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ serviceOrder }) => {
       try {
-        const newOrder: ServiceOrder = {
-          id: serviceOrder.id || Date.now().toString(),
-          ...serviceOrder,
-        };
-        await client.createServiceOrder(newOrder);
+        const newOrder: ServiceOrder = { ...serviceOrder } as ServiceOrder;
+        const result = await client.createServiceOrder(newOrder);
         return {
           content: [
-            { type: 'text', text: `Service order ${newOrder.name} created successfully` },
+            { type: 'text', text: describePublishResult('Service order', newOrder.name, result) },
           ],
         };
       } catch (err: any) {
         logger.error({ err }, 'Failed to create service order');
         return {
           content: [
-            { type: 'text', text: `Error creating service order: ${err.message || String(err)}` },
+            { type: 'text', text: `Error creating service order: ${formatApiError(err)}` },
           ],
         };
       }

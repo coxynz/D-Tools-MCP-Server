@@ -172,6 +172,7 @@ The server uses a modular architecture:
 - [Configuration Reference](configuration)
 - [Tool Reference](tools)
 - [API Documentation](api-reference)
+- [Publish Endpoints Notes](publish-endpoints)
 - [Testing Guide](testing)
 - [Development Guide](development)
 

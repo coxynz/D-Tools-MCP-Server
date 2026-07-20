@@ -37,6 +37,8 @@ vi.mock('../lib/dtools-client.js', () => ({
     listPurchaseOrders: vi.fn(),
   },
   getClient: vi.fn(),
+  describePublishResult: (entityLabel: string, name: string, result: any, action: string = 'created') =>
+    result?.statusId === 2 ? `${entityLabel} ${name} ${action} successfully` : `${entityLabel} ${name} pending`,
 }));
 
 const mc = dtoolsClient as Record<string, ReturnType<typeof vi.fn>>;
@@ -119,11 +121,11 @@ describe('callTool: list_tasks', () => {
 
 describe('callTool: create_task', () => {
   it('calls createTask once and returns success text', async () => {
-    mc.createTask.mockResolvedValueOnce({});
+    mc.createTask.mockResolvedValueOnce({ statusId: 2 });
 
     const result = await mcpClient.callTool({
       name: 'create_task',
-      arguments: { task: { name: 'Cable run', description: 'Install cables' } },
+      arguments: { task: { name: 'Cable run', description: 'Install cables', projectId: 'proj-001' } },
     });
 
     expect(mc.createTask).toHaveBeenCalledOnce();
@@ -137,7 +139,7 @@ describe('callTool: create_task', () => {
 
 describe('callTool: update_task', () => {
   it('calls updateTask once and returns success text', async () => {
-    mc.updateTask.mockResolvedValueOnce({});
+    mc.updateTask.mockResolvedValueOnce({ statusId: 2 });
 
     const result = await mcpClient.callTool({
       name: 'update_task',

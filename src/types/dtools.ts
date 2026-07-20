@@ -16,8 +16,10 @@ export interface Project {
   name: string;
   /** Optional descriptive text about the project scope. */
   description?: string;
-  /** Identifier of the associated client. */
+  /** Identifier of the associated client (D-Tools-assigned; returned on read, not accepted on create). */
   clientId?: string;
+  /** Client name. On create, D-Tools resolves or creates the client by this name -- there is no separate client-linking step. */
+  client?: string;
   /** Current progress status (e.g. Draft, InProgress, Complete). */
   status?: string;
   /** Whether the project has been archived in SI. */

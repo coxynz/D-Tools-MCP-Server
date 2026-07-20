@@ -8,6 +8,9 @@ const { mockHttp } = vi.hoisted(() => ({
   mockHttp: {
     get:  vi.fn(),
     post: vi.fn(),
+    interceptors: {
+      response: { use: vi.fn() },
+    },
   },
 }));
 
@@ -123,30 +126,100 @@ describe('DToolsClient', () => {
   });
 
   describe('createProject', () => {
-    it('POSTs to /SI/Publish/Projects wrapping project in an array', async () => {
-      mockHttp.post.mockResolvedValueOnce({ data: {} });
-      const project = { id: 'p1', name: 'New Build' } as any;
+    it('publishes a flat, PascalCased project body (Id preserved, Client name, empty Locations) then polls until imported', async () => {
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'm3' } });
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
+      const project = { id: 'p1', name: 'New Build', client: 'Acme' } as any;
 
-      await dtClient.createProject(project);
+      vi.useFakeTimers();
+      const pending = dtClient.createProject(project);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
 
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/Projects',
-        { projects: [project] },
+        { Id: 'p1', Name: 'New Build', Client: 'Acme', Locations: [] },
+      );
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        '/SI/Message/PublishedMessageStatus',
+        { params: { messageId: 'm3' } },
+      );
+    });
+
+    it('drops clientId (not accepted on create) and does not send a Client key when none given', async () => {
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'm3b' } });
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
+      const project = { id: 'p2', name: 'No Client', clientId: 'should-be-dropped' } as any;
+
+      vi.useFakeTimers();
+      const pending = dtClient.createProject(project);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
+
+      expect(mockHttp.post).toHaveBeenCalledWith(
+        '/SI/Publish/Projects',
+        { Id: 'p2', Name: 'No Client', Locations: [] },
       );
     });
   });
 
   describe('updateProject', () => {
-    it('POSTs to /SI/Publish/Projects/Update wrapping project in an array', async () => {
-      mockHttp.post.mockResolvedValueOnce({ data: {} });
+    it('merges the existing record (Name/Client) then re-publishes by Id to /SI/Publish/Projects, omitting Locations', async () => {
+      // getProject (Subscribe read) -> existing record with Required fields
+      mockHttp.get.mockResolvedValueOnce({
+        data: { Id: 'p1', Name: 'Old Name', Client: 'Acme' },
+      });
+      // publish -> MessageId, then poll -> imported
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'mUP' } });
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
       const project = { id: 'p1', name: 'Renamed' } as any;
 
-      await dtClient.updateProject(project);
+      vi.useFakeTimers();
+      const pending = dtClient.updateProject(project);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
+
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        '/SI/Subscribe/Projects',
+        { params: { id: 'p1' } },
+      );
+      // Client merged from the existing record; no Locations key sent (preserved).
+      expect(mockHttp.post).toHaveBeenCalledWith(
+        '/SI/Publish/Projects',
+        { Id: 'p1', Name: 'Renamed', Client: 'Acme' },
+      );
+    });
+  });
+
+  describe('addProjectItems', () => {
+    it('wraps items as NewProjectItems on /SI/Publish/Projects/Update then polls', async () => {
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'mBOM' } });
+      // item imports stay pending across the whole poll window
+      mockHttp.get.mockResolvedValue({ data: { StatusId: 1 } });
+
+      vi.useFakeTimers();
+      const pending = dtClient.addProjectItems('p1', [
+        { componentId: 'comp-1', quantity: 2, locationId: '2', description: 'Display', id: 'item-1' },
+      ]);
+      // item imports frequently stay pending -> exhaust the poll window
+      await vi.advanceTimersByTimeAsync(2000 * 15);
+      const result = await pending;
+      vi.useRealTimers();
 
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/Projects/Update',
-        { projects: [project] },
+        {
+          ProjectId: 'p1',
+          NewProjectItems: [
+            { Id: 'item-1', TypeId: 1, ComponentId: 'comp-1', Quantity: 2, LocationId: '2', Description: 'Display' },
+          ],
+        },
       );
+      // still-pending is reported, not thrown
+      expect(result).toEqual({ messageId: 'mBOM', statusId: 1 });
     });
   });
 
@@ -234,29 +307,55 @@ describe('DToolsClient', () => {
   });
 
   describe('createClient', () => {
-    it('POSTs to /SI/Publish/Clients with clients array', async () => {
-      mockHttp.post.mockResolvedValueOnce({ data: {} });
+    it('publishes a flat, PascalCased client body (Id preserved) then polls until imported', async () => {
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'm4' } });
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
       const c = { id: 'c1', name: 'Acme' } as any;
 
-      await dtClient.createClient(c);
+      vi.useFakeTimers();
+      const pending = dtClient.createClient(c);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
 
+      // /Publish/Clients takes a ClientList envelope with a generated outer Id.
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/Clients',
-        { clients: [c] },
+        expect.objectContaining({
+          Name: 'Acme',
+          Description: 'Client list for Acme',
+          Clients: [{ Id: 'c1', Name: 'Acme' }],
+        }),
+      );
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        '/SI/Message/PublishedMessageStatus',
+        { params: { messageId: 'm4' } },
       );
     });
   });
 
   describe('updateClient', () => {
-    it('POSTs to /SI/Publish/Clients/Update with clients array', async () => {
-      mockHttp.post.mockResolvedValueOnce({ data: {} });
+    it('re-publishes the client in a ClientList envelope to /SI/Publish/Clients then polls', async () => {
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'm4u' } });
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
       const c = { id: 'c1', name: 'Updated Corp' } as any;
 
-      await dtClient.updateClient(c);
+      vi.useFakeTimers();
+      const pending = dtClient.updateClient(c);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
 
       expect(mockHttp.post).toHaveBeenCalledWith(
-        '/SI/Publish/Clients/Update',
-        { clients: [c] },
+        '/SI/Publish/Clients',
+        expect.objectContaining({
+          Name: 'Updated Corp',
+          Clients: [{ Id: 'c1', Name: 'Updated Corp' }],
+        }),
+      );
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        '/SI/Message/PublishedMessageStatus',
+        { params: { messageId: 'm4u' } },
       );
     });
   });
@@ -340,29 +439,50 @@ describe('DToolsClient', () => {
   });
 
   describe('createTask', () => {
-    it('POSTs to /SI/Publish/Task with tasks array', async () => {
-      mockHttp.post.mockResolvedValueOnce({ data: {} });
-      const task = { id: 't1', name: 'Cable run' } as any;
+    it('publishes a flat task body then polls until imported', async () => {
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'm1' } });
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
+      const task = { id: 't1', name: 'Cable run', projectId: 'p1' } as any;
 
-      await dtClient.createTask(task);
+      vi.useFakeTimers();
+      const pending = dtClient.createTask(task);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
 
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/Task',
-        { tasks: [task] },
+        expect.objectContaining({ IntegrationId: 't1', ProjectId: 'p1', Name: 'Cable run' }),
+      );
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        '/SI/Message/PublishedMessageStatus',
+        { params: { messageId: 'm1' } },
       );
     });
   });
 
   describe('updateTask', () => {
-    it('POSTs to /SI/Publish/UpdateTask with tasks array', async () => {
-      mockHttp.post.mockResolvedValueOnce({ data: {} });
+    it('publishes update fields then polls until imported', async () => {
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'm2' } });
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
       const task = { id: 't1', name: 'Complete' } as any;
 
-      await dtClient.updateTask(task);
+      vi.useFakeTimers();
+      const pending = dtClient.updateTask(task);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
 
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/UpdateTask',
-        { tasks: [task] },
+        {
+          TaskId: 't1',
+          UpdateFields: [{ TaskFieldId: 1, Value: 'Complete' }],
+        },
+      );
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        '/SI/Message/PublishedMessageStatus',
+        { params: { messageId: 'm2' } },
       );
     });
   });
@@ -400,15 +520,24 @@ describe('DToolsClient', () => {
   });
 
   describe('createServiceOrder', () => {
-    it('POSTs to /SI/Publish/ServiceOrder with serviceOrders array', async () => {
-      mockHttp.post.mockResolvedValueOnce({ data: {} });
+    it('publishes a flat, PascalCased service order body (Id preserved) then polls until imported', async () => {
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'm5' } });
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
       const order = { id: 'so1', name: 'Emergency repair' } as any;
 
-      await dtClient.createServiceOrder(order);
+      vi.useFakeTimers();
+      const pending = dtClient.createServiceOrder(order);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
 
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/ServiceOrder',
-        { serviceOrders: [order] },
+        { Id: 'so1', Name: 'Emergency repair' },
+      );
+      expect(mockHttp.get).toHaveBeenCalledWith(
+        '/SI/Message/PublishedMessageStatus',
+        { params: { messageId: 'm5' } },
       );
     });
   });

@@ -1,7 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import z from 'zod';
-import client from '../lib/dtools-client.js';
+import client, { describePublishResult } from '../lib/dtools-client.js';
 import logger from '../logger.js';
+import { formatApiError } from '../lib/errors.js';
 import { Client } from '../types/dtools.js';
 import { ToolResponse } from '../types/mcp.js';
 
@@ -98,7 +99,7 @@ export function registerClientTools(server: McpServer): void {
   // Create a new client
   server.tool(
     'create_client',
-    'Create a new client record in D-Tools SI. Requires a name; optionally accepts email, phone, company, and address.',
+    'Create a new client record in D-Tools SI. Requires a name; optionally accepts email, phone, company, and address. Sends a ClientList envelope ({Id,Name,Clients:[...]}) to /Publish/Clients — D-Tools upserts the client by GUID. If the account rejects this payload, fall back to passing the client name into create_project instead.',
     {
       client: z.object({
         id: z.string().optional(),
@@ -112,16 +113,13 @@ export function registerClientTools(server: McpServer): void {
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ client: cli }) => {
       try {
-        const newClient: Client = {
-          id: cli.id || Date.now().toString(),
-          ...cli,
-        };
-        await client.createClient(newClient);
+        const newClient: Client = { ...cli } as Client;
+        const result = await client.createClient(newClient);
         return {
           content: [
             {
               type: 'text',
-              text: `Client ${newClient.name} created successfully`,
+              text: describePublishResult('Client', newClient.name, result),
             },
           ],
         };
@@ -131,7 +129,7 @@ export function registerClientTools(server: McpServer): void {
           content: [
             {
               type: 'text',
-              text: `Error creating client: ${err.message || String(err)}`,
+              text: `Error creating client: ${formatApiError(err)}`,
             },
           ],
         };
@@ -156,20 +154,20 @@ export function registerClientTools(server: McpServer): void {
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ client: cli }) => {
       try {
-        await client.updateClient(cli as Client);
+        const result = await client.updateClient(cli as Client);
         return {
           content: [
-            { type: 'text', text: `Client ${cli.id} updated successfully` },
+            {
+              type: 'text',
+              text: describePublishResult('Client', cli.id, result, 'updated'),
+            },
           ],
         };
       } catch (err: any) {
         logger.error({ err }, 'Failed to update client');
         return {
           content: [
-            {
-              type: 'text',
-              text: `Error updating client: ${err.message || String(err)}`,
-            },
+            { type: 'text', text: `Error updating client: ${formatApiError(err)}` },
           ],
         };
       }
