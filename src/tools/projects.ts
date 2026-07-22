@@ -257,7 +257,7 @@ export function registerProjectTools(server: McpServer): void {
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ id }) => {
       try {
-        const project = await client.getProject(id);
+        const project = await client.getProjectNormalized(id);
         if (!project || !project.items) {
           return {
             content: [
@@ -271,8 +271,8 @@ export function registerProjectTools(server: McpServer): void {
         const totals = project.items.reduce(
           (acc, item) => {
             const qty = item.quantity ?? 1;
-            const cost = (item.cost ?? 0) * qty;
-            const revenue = (item.price ?? 0) * qty;
+            const cost = (item.unitCost ?? item.cost ?? 0) * qty;
+            const revenue = (item.unitPrice ?? item.price ?? 0) * qty;
             acc.totalCost += cost;
             acc.totalRevenue += revenue;
             acc.totalProfit += revenue - cost;
@@ -318,7 +318,7 @@ export function registerProjectTools(server: McpServer): void {
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
     async ({ id }) => {
       try {
-        const project = await client.getProject(id);
+        const project = await client.getProjectNormalized(id);
         if (!project || !project.items) {
           return {
             content: [
@@ -332,9 +332,9 @@ export function registerProjectTools(server: McpServer): void {
         // Group by category or productId if no category
         const summary: Record<string, { quantity: number; totalCost: number }> = {};
         project.items.forEach((item: ProjectItem) => {
-          const key = item.category || item.productId;
+          const key = item.category || item.componentId || item.productId;
           const qty = item.quantity ?? 1;
-          const cost = (item.cost ?? 0) * qty;
+          const cost = (item.unitCost ?? item.cost ?? 0) * qty;
           if (!summary[key]) {
             summary[key] = { quantity: 0, totalCost: 0 };
           }

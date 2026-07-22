@@ -360,13 +360,18 @@ const tools: ToolDefinition[] = [
   // Catalogs (3 tools)
   {
     name: 'get_catalog',
-    description: 'Retrieve a specific catalog entry by ID',
+    description: 'Retrieve a specific catalog container by ID (paginated Products)',
     category: 'Catalogs',
     schema: z.object({
       id: z.string().min(1).describe('Catalog ID'),
+      pageNumber: z.coerce.number().int().positive().optional().describe('Page number (default 1)'),
+      pageSize: z.coerce.number().int().positive().optional().describe('Products per page (default 100)'),
     }),
-    handler: async ({ id }, client) => {
-      const catalog = await client.getCatalog(id);
+    handler: async ({ id, pageNumber, pageSize }, client) => {
+      const catalog = await client.getCatalog(id, {
+        pageNumber: pageNumber ?? 1,
+        pageSize: pageSize ?? 100,
+      });
       if (!catalog) {
         return {
           content: [{ type: 'text', text: `Catalog ${id} not found` }],
@@ -379,17 +384,17 @@ const tools: ToolDefinition[] = [
   },
   {
     name: 'search_products',
-    description: 'Search products by keyword or filters',
+    description: 'Search individual products/SKUs across all catalogs by keyword',
     category: 'Catalogs',
     schema: z.object({
       searchText: z.string().min(1).describe('Search text (required)'),
-      pageNumber: z.coerce.number().int().positive().optional().describe('Page number'),
-      pageSize: z.coerce.number().int().positive().optional().describe('Items per page'),
+      pageSize: z.coerce.number().int().positive().optional().describe('Products fetched per catalog page'),
+      maxResults: z.coerce.number().int().positive().optional().describe('Max matches to return (default 5000)'),
     }),
-    handler: async ({ searchText, pageNumber, pageSize }, client) => {
-      const catalogs = await client.searchProducts({ searchText, pageNumber, pageSize });
+    handler: async ({ searchText, pageSize, maxResults }, client) => {
+      const products = await client.searchProducts({ searchText, pageSize, maxResults });
       return {
-        content: [{ type: 'text', text: JSON.stringify(catalogs, null, 2) }],
+        content: [{ type: 'text', text: JSON.stringify(products, null, 2) }],
       };
     },
   },

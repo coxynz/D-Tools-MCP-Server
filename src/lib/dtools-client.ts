@@ -71,6 +71,31 @@ export function describePublishResult(
  * endpoints necessary for this MCP server are implemented here.  Refer to
  * the official SI API documentation for the complete list of endpoints.
  */
+
+/**
+ * Recursively convert all object keys from PascalCase to camelCase.
+ * Exported at module scope (no `this`) so unit tests can exercise the real
+ * normalization path without instantiating the API client.
+ */
+export function normalizePascalKeys(obj: Record<string, unknown>): Record<string, unknown> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    const camelKey = key.charAt(0).toLowerCase() + key.slice(1);
+    if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+      result[camelKey] = normalizePascalKeys(value as Record<string, unknown>);
+    } else if (Array.isArray(value)) {
+      result[camelKey] = value.map((item) =>
+        typeof item === 'object' && item !== null
+          ? normalizePascalKeys(item as Record<string, unknown>)
+          : item,
+      );
+    } else {
+      result[camelKey] = value;
+    }
+  }
+  return result;
+}
+
 export class DToolsClient {
   private http: AxiosInstance;
 
@@ -145,12 +170,52 @@ export class DToolsClient {
 
   // ---------- Projects ----------
 
+  /**
+   * Recursively convert all object keys from PascalCase to camelCase.
+   * The D-Tools SI subscribe API returns PascalCase property names (.NET
+   * convention) — e.g. `Items`, `UnitCost`, `UnitPrice`, `ComponentId` — but
+   * our camelCase `Project`/`ProjectItem` types and the aggregate handlers
+   * read `items`, `unitCost`, `unitPrice`, `componentId`. Exported (module
+   * scope, no `this`) so unit tests can exercise the real normalization path
+   * without instantiating the API client.
+   */
+  private fromPascalCase(obj: Record<string, unknown>): Record<string, unknown> {
+    const result: Record<string, unknown> = {};
+    for (const [key, value] of Object.entries(obj)) {
+      const camelKey = key.charAt(0).toLowerCase() + key.slice(1);
+      if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+        result[camelKey] = this.fromPascalCase(value as Record<string, unknown>);
+      } else if (Array.isArray(value)) {
+        result[camelKey] = value.map((item) =>
+          typeof item === 'object' && item !== null
+            ? this.fromPascalCase(item as Record<string, unknown>)
+            : item,
+        );
+      } else {
+        result[camelKey] = value;
+      }
+    }
+    return result;
+  }
+
   async getProject(id: string, coNumber?: string): Promise<Project> {
     const params: Record<string, unknown> = { id };
     if (coNumber) params.coNumber = coNumber;
     const response = await this.http.get('/SI/Subscribe/Projects', { params });
     // API returns a single project or change order; unwrap
     return response.data as Project;
+  }
+
+  /**
+   * Fetch a project and normalize SI's PascalCase keys to the camelCase
+   * `Project` shape. Use this for the aggregate tools (profitability /
+   * equipment summary) which read `items`, `unitCost`, etc. The raw
+   * `getProject` is left untouched because other consumers (e.g. the
+   * dtools-dash BFF) rely on the raw PascalCase response.
+   */
+  async getProjectNormalized(id: string, coNumber?: string): Promise<Project> {
+    const project = await this.getProject(id, coNumber);
+    return this.fromPascalCase(project as Record<string, unknown>) as Project;
   }
 
   async listProjects(options: PaginationOptions = {}): Promise<Project[]> {
@@ -301,16 +366,20 @@ export class DToolsClient {
     const endpoint = archive
       ? '/SI/Publish/Projects/ArchiveProjects'
       : '/SI/Publish/Projects/UnarchiveProjects';
-    await this.http.post(endpoint, { projectIds: ids });
+    // ArchiveProjects / UnarchiveProjects take a BARE JSON ARRAY of project-id
+    // strings (`["id1","id2"]`) -- there is no `projectIds` (or any named)
+    // wrapper property (per the SI API docs). Sending the wrapped object is a
+    // silent no-op / 400.
+    await this.http.post(endpoint, ids);
   }
 
   // ---------- Clients ----------
 
   async getClient(id: string): Promise<Client | undefined> {
-    // The client list endpoint accepts a list of ids via POST
-    const response = await this.http.post('/SI/Subscribe/Clients/ClientList', {
-      clientIds: [id],
-    });
+    // POST /SI/Subscribe/Clients/ClientList takes a BARE JSON ARRAY of ids
+    // (`["id"]`) -- NOT `{ clientIds: [...] }` (that shape 400s). Verified live
+    // 2026-07-22: bare array returns HTTP 200 + the full Client object(s).
+    const response = await this.http.post('/SI/Subscribe/Clients/ClientList', [id]);
     const clients: Client[] = response.data || [];
     return clients[0];
   }
@@ -349,13 +418,36 @@ export class DToolsClient {
       throw new Error('updateClient requires the client id');
     }
     const { id, ...rest } = client as Client & { id?: string };
+
+    // Name is Required on the ClientList envelope -- a missing/empty Name 400s
+    // ("Client list 'Name' property value cannot be empty."). When the caller
+    // updates other fields without supplying a name, fetch the existing record
+    // and reuse its name so a partial update doesn't fail.
+    let name: string | undefined = client.name;
+    if (!name) {
+      let existing: Client | undefined;
+      try {
+        existing = await this.getClient(id as string);
+      } catch {
+        existing = undefined;
+      }
+      name = (existing?.Name as string | undefined) ?? existing?.name;
+    }
+    if (!name) {
+      throw new Error(
+        `updateClient: client ${id} not found and no name supplied -- ` +
+          `Name is Required on /Publish/Clients`
+      );
+    }
+
     const clientBody = this.toPascalCase(rest as Record<string, unknown>);
     clientBody.Id = id;
+    if (clientBody.Name === undefined) clientBody.Name = name;
 
     const envelope = {
       Id: crypto.randomUUID(),
-      Name: client.name,
-      Description: `Client list for ${client.name}`,
+      Name: name,
+      Description: `Client list for ${name}`,
       Clients: [clientBody],
     };
 
@@ -364,21 +456,112 @@ export class DToolsClient {
 
   // ---------- Catalogs ----------
 
-  async getCatalog(id: string): Promise<Catalog | undefined> {
-    const response = await this.http.get('/SI/Subscribe/ProductCatalogs', {
-      params: { id },
-    });
-    // When id is provided, SI returns a single catalog or undefined
+  /**
+   * Retrieve a single product catalog *container* by id. The SI response is a
+   * bare `ProductCatalog` object (`{ Id, Name, TotalProductsCount, Products[],
+   * ... }`) whose `Products` array is PAGINATED — `pageNumber`/`pageSize` page
+   * the products *inside* the catalog. Omitting them pulls the entire array in
+   * one shot, which on a real catalog (8k+ products) blows the MCP transport
+   * limit ("Connection closed"). Callers should page and stop once the
+   * collected product count reaches `TotalProductsCount`.
+   */
+  async getCatalog(
+    id: string,
+    opts: { pageNumber?: number; pageSize?: number } = {}
+  ): Promise<Catalog | undefined> {
+    const params: Record<string, unknown> = { id };
+    if (opts.pageNumber !== undefined) params.pageNumber = opts.pageNumber;
+    if (opts.pageSize !== undefined) params.pageSize = opts.pageSize;
+    const response = await this.http.get('/SI/Subscribe/ProductCatalogs', { params });
+    // When id is provided, SI returns a single catalog object (or undefined).
     return response.data as Catalog;
   }
 
-  async searchProducts(options: PaginationOptions = {}): Promise<Catalog[]> {
+  /**
+   * List product catalog *containers*. The SI response is the envelope
+   * `{ Catalogs: [...], TotalCount: N }` (PascalCase) — this returns it raw so
+   * callers (and `searchProducts`) can read `.Catalogs`. This is the honest
+   * container search: `searchText` matches catalog names, NOT the products
+   * inside them.
+   */
+  async listCatalogs(options: PaginationOptions = {}): Promise<Catalog[]> {
     const response = await this.http.get('/SI/Subscribe/ProductCatalogs', { params: options });
     return response.data as Catalog[];
   }
 
-  async listCatalogs(options: PaginationOptions = {}): Promise<Catalog[]> {
-    return this.searchProducts(options);
+  /**
+   * Real product/SKU search. The SI API has no dedicated product-search
+   * endpoint, so this lists catalog containers, pages through each container's
+   * `Products` array (via the paginated `getCatalog`) and filters client-side
+   * on the product fields a human would search by. Results are capped at
+   * `maxResults` (default 5000); hitting the cap logs a warning and truncates
+   * rather than silently dropping matches.
+   */
+  async searchProducts(
+    options: { searchText?: string; pageSize?: number; maxResults?: number } & PaginationOptions = {}
+  ): Promise<Catalog[]> {
+    const needle = String(options.searchText ?? '').toLowerCase();
+    const pageSize = options.pageSize ?? 200;
+    const maxResults = options.maxResults ?? 5000;
+
+    // 1. List catalog containers. The live SI response is
+    //    `{ Catalogs: [...], TotalCount }`; a prior bug iterated that object
+    //    directly ("containers is not iterable"). Unwrap it (and tolerate a
+    //    bare-array shape for defensiveness / older mocks).
+    const containersResp = (await this.listCatalogs()) as unknown;
+    const containers: Array<Record<string, unknown>> = Array.isArray(containersResp)
+      ? (containersResp as Array<Record<string, unknown>>)
+      : (((containersResp as Record<string, unknown>)?.Catalogs as Array<Record<string, unknown>>) ??
+        ((containersResp as Record<string, unknown>)?.catalogs as Array<Record<string, unknown>>) ??
+        []);
+
+    const MATCH_FIELDS = [
+      'Manufacturer',
+      'Model',
+      'PartNumber',
+      'Category',
+      'Description',
+      'Name',
+      'Tags',
+    ];
+    const results: Catalog[] = [];
+
+    for (const container of containers) {
+      const containerId = (container.Id ?? container.id) as string | undefined;
+      if (!containerId) continue;
+
+      let pageNumber = 1;
+      // Page through this container's products until we've seen them all.
+      for (;;) {
+        const catalog = (await this.getCatalog(containerId, { pageNumber, pageSize })) as
+          | Record<string, unknown>
+          | undefined;
+        const products = ((catalog?.Products as Array<Record<string, unknown>>) ?? []);
+        if (products.length === 0) break;
+
+        for (const product of products) {
+          const haystack = MATCH_FIELDS.map((f) => String(product[f] ?? ''))
+            .join(' ')
+            .toLowerCase();
+          if (!needle || haystack.includes(needle)) {
+            results.push(product as Catalog);
+            if (results.length >= maxResults) {
+              logger.warn(
+                { searchText: options.searchText, maxResults },
+                'search_products hit maxResults cap -- results truncated'
+              );
+              return results;
+            }
+          }
+        }
+
+        const total = (catalog?.TotalProductsCount as number) ?? 0;
+        if (pageNumber * pageSize >= total) break;
+        pageNumber += 1;
+      }
+    }
+
+    return results;
   }
 
   // ---------- Tasks ----------
@@ -494,12 +677,27 @@ export class DToolsClient {
   }
 
   async createServiceOrder(order: ServiceOrder): Promise<PublishResult> {
-    // D-Tools API expects a flat service order object, NOT wrapped in { serviceOrders: [...] }.
-    // Id must be a caller-supplied GUID (D-Tools upserts by it) -- a non-GUID
-    // literal like "so1" is what actually causes the 400, not the field's presence.
-    const { id, ...rest } = order as ServiceOrder & { id?: string };
-    const body = this.toPascalCase(rest as Record<string, unknown>);
-    body.Id = id || crypto.randomUUID();
+    // /Publish/ServiceOrder takes a flat `NewServiceOrder` body:
+    //   { IntegrationId, Client, ClientNumber, Name, Start, End, Description }
+    // Two things the old code got wrong: (1) it used `Id`, but this endpoint
+    // keys on `IntegrationId` (a caller GUID), and (2) it blindly PascalCased
+    // arbitrary ServiceOrder fields (projectId/status/items) that NewServiceOrder
+    // does not accept, while never sending the Required Start/End. `Client` is a
+    // plain name string (like Publish/Projects), not a clientId reference.
+    // NOTE: this endpoint is NOT independently verified live -- human testing.
+    const raw = order as Record<string, unknown>;
+    const now = new Date().toISOString();
+    const body: Record<string, unknown> = {
+      IntegrationId: order.id || (raw.IntegrationId as string) || crypto.randomUUID(),
+      Name: order.name,
+      Start: (raw.start as string) || order.dueDate || now,
+      End: (raw.end as string) || order.dueDate || now,
+    };
+    const clientName = (raw.client as string) ?? (raw.Client as string);
+    if (clientName) body.Client = clientName;
+    const clientNumber = (raw.clientNumber as string) ?? (raw.ClientNumber as string);
+    if (clientNumber) body.ClientNumber = clientNumber;
+    if (order.description) body.Description = order.description;
 
     return this.publishAndPoll('/SI/Publish/ServiceOrder', body);
   }

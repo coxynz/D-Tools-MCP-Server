@@ -368,19 +368,21 @@ Tools for accessing product catalogs.
 
 ### `get_catalog`
 
-Fetch a product catalog entry by ID.
+Fetch a catalog container by ID. Its `Products` array is returned **per-page** — page with `pageNumber`/`pageSize` and use the response `TotalProductsCount` to know when done. Requesting a large catalog unpaginated can exceed the transport limit.
 
 **Parameters:**
 
 | Name | Type | Required | Description |
 |:-----|:-----|:---------|:------------|
 | `id` | string | Yes | Catalog ID |
+| `pageNumber` | number | No | Page number (default 1) |
+| `pageSize` | number | No | Products per page (default 100) |
 
 **Example:**
 ```json
 {
   "name": "get_catalog",
-  "arguments": { "id": "cat-001" }
+  "arguments": { "id": "cat-001", "pageNumber": 1, "pageSize": 100 }
 }
 ```
 
@@ -388,15 +390,15 @@ Fetch a product catalog entry by ID.
 
 ### `search_products`
 
-Search catalog products by keyword.
+Search individual products/SKUs across **all** catalogs by keyword. Matches manufacturer, model, part number, category, description, name and tags. The SI API has no product-search endpoint, so this pages through every catalog container and filters client-side. Results are capped (default 5000); a truncated result is logged. To search catalog *containers* by name instead, use `list_catalogs`.
 
 **Parameters:**
 
 | Name | Type | Required | Description |
 |:-----|:-----|:---------|:------------|
 | `searchText` | string | Yes | Search keyword |
-| `pageNumber` | number | No | Page number |
-| `pageSize` | number | No | Items per page |
+| `pageSize` | number | No | Products fetched per catalog page (default 200) |
+| `maxResults` | number | No | Max matches to return (default 5000) |
 
 **Example:**
 ```json
@@ -404,7 +406,7 @@ Search catalog products by keyword.
   "name": "search_products",
   "arguments": { 
     "searchText": "4K display",
-    "pageSize": 10
+    "maxResults": 100
   }
 }
 ```

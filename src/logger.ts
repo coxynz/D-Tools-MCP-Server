@@ -17,6 +17,15 @@ function getBaseLogger(): any {
   if (!baseLogger) {
     baseLogger = pino({
       level: getConfig().LOG_LEVEL,
+      // MCP servers MUST keep stdout reserved exclusively for the JSON-RPC
+      // protocol stream. Pino's inline `destination` option misbehaves in
+      // this environment (always writes to stdout), so we use a `pino/file`
+      // transport targeting fd 2 — verified to route logs to stderr, keeping
+      // stdout clean for the MCP client (e.g. Hermes).
+      transport: {
+        target: 'pino/file',
+        options: { destination: 2 },
+      },
       redact: {
         paths: [
           'req.headers.x-dtsi-apikey',

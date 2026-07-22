@@ -231,7 +231,7 @@ describe('DToolsClient', () => {
 
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/Projects/ArchiveProjects',
-        { projectIds: ['p1', 'p2'] },
+        ['p1', 'p2'],
       );
     });
 
@@ -242,7 +242,7 @@ describe('DToolsClient', () => {
 
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/Projects/UnarchiveProjects',
-        { projectIds: ['p3'] },
+        ['p3'],
       );
     });
 
@@ -253,7 +253,7 @@ describe('DToolsClient', () => {
 
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/Projects/ArchiveProjects',
-        { projectIds: ['p1'] },
+        ['p1'],
       );
     });
   });
@@ -263,15 +263,16 @@ describe('DToolsClient', () => {
   // -------------------------------------------------------------------------
 
   describe('getClient', () => {
-    it('POSTs to /SI/Subscribe/Clients/ClientList and returns first element', async () => {
+    it('POSTs a bare id array to /SI/Subscribe/Clients/ClientList and returns first element', async () => {
       const fixture = [{ id: 'c1', name: 'Acme Corp' }];
       mockHttp.post.mockResolvedValueOnce({ data: fixture });
 
       const result = await dtClient.getClient('c1');
 
+      // Live SI requires a BARE array body (`["c1"]`), not `{ clientIds: [...] }`.
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Subscribe/Clients/ClientList',
-        { clientIds: ['c1'] },
+        ['c1'],
       );
       expect(result).toEqual(fixture[0]);
     });
@@ -365,7 +366,7 @@ describe('DToolsClient', () => {
   // -------------------------------------------------------------------------
 
   describe('getCatalog', () => {
-    it('GETs /SI/Subscribe/ProductCatalogs with { id } param', async () => {
+    it('GETs /SI/Subscribe/ProductCatalogs with { id } param when unpaginated', async () => {
       const fixture = { id: 'cat1', name: 'Sony FW-85BZ40H' };
       mockHttp.get.mockResolvedValueOnce({ data: fixture });
 
@@ -377,18 +378,75 @@ describe('DToolsClient', () => {
       );
       expect(result).toEqual(fixture);
     });
-  });
 
-  describe('searchProducts', () => {
-    it('GETs /SI/Subscribe/ProductCatalogs with options as params', async () => {
-      mockHttp.get.mockResolvedValueOnce({ data: [] });
+    it('forwards pageNumber/pageSize to the API when provided', async () => {
+      mockHttp.get.mockResolvedValueOnce({ data: { id: 'cat1' } });
 
-      await dtClient.searchProducts({ searchText: 'display', pageSize: 20 });
+      await dtClient.getCatalog('cat1', { pageNumber: 2, pageSize: 50 });
 
       expect(mockHttp.get).toHaveBeenCalledWith(
         '/SI/Subscribe/ProductCatalogs',
-        { params: { searchText: 'display', pageSize: 20 } },
+        { params: { id: 'cat1', pageNumber: 2, pageSize: 50 } },
       );
+    });
+  });
+
+  describe('searchProducts', () => {
+    it('lists containers, pages their Products, and filters client-side', async () => {
+      // 1st GET: container list. 2nd GET: page 1 of that container's products.
+      mockHttp.get
+        .mockResolvedValueOnce({ data: [{ id: 'cat1' }] })
+        .mockResolvedValueOnce({
+          data: {
+            id: 'cat1',
+            TotalProductsCount: 2,
+            Products: [
+              { Model: 'FW-85BZ40H', Manufacturer: 'Sony' },
+              { Model: 'MX-800', Manufacturer: 'Crestron' },
+            ],
+          },
+        });
+
+      const result = await dtClient.searchProducts({ searchText: 'sony', pageSize: 100 });
+
+      expect(mockHttp.get).toHaveBeenNthCalledWith(
+        1, '/SI/Subscribe/ProductCatalogs', { params: {} },
+      );
+      expect(mockHttp.get).toHaveBeenNthCalledWith(
+        2, '/SI/Subscribe/ProductCatalogs', { params: { id: 'cat1', pageNumber: 1, pageSize: 100 } },
+      );
+      expect(result).toEqual([{ Model: 'FW-85BZ40H', Manufacturer: 'Sony' }]);
+    });
+
+    it('unwraps the real SI response shape ({Catalogs, TotalCount}), not a bare array', async () => {
+      // The live SI API returns {Catalogs: [...], TotalCount: N} from
+      // /Subscribe/ProductCatalogs, not a bare array. A prior bug iterated the
+      // raw object directly ("containers is not iterable"). Regression guard.
+      mockHttp.get
+        .mockResolvedValueOnce({ data: { Catalogs: [{ Id: 'cat1' }], TotalCount: 1 } })
+        .mockResolvedValueOnce({
+          data: {
+            Id: 'cat1',
+            TotalProductsCount: 1,
+            Products: [{ Model: 'FW-85BZ40H', Manufacturer: 'Sony' }],
+          },
+        });
+
+      const result = await dtClient.searchProducts({ searchText: 'sony', pageSize: 100 });
+
+      expect(result).toEqual([{ Model: 'FW-85BZ40H', Manufacturer: 'Sony' }]);
+    });
+
+    it('pages until TotalProductsCount is reached', async () => {
+      mockHttp.get
+        .mockResolvedValueOnce({ data: [{ id: 'cat1' }] })
+        .mockResolvedValueOnce({ data: { TotalProductsCount: 3, Products: [{ Model: 'a-hdmi' }, { Model: 'b' }] } })
+        .mockResolvedValueOnce({ data: { TotalProductsCount: 3, Products: [{ Model: 'c-hdmi' }] } });
+
+      const result = await dtClient.searchProducts({ searchText: 'hdmi', pageSize: 2 });
+
+      expect(mockHttp.get).toHaveBeenCalledTimes(3);
+      expect(result).toEqual([{ Model: 'a-hdmi' }, { Model: 'c-hdmi' }]);
     });
   });
 
@@ -520,7 +578,7 @@ describe('DToolsClient', () => {
   });
 
   describe('createServiceOrder', () => {
-    it('publishes a flat, PascalCased service order body (Id preserved) then polls until imported', async () => {
+    it('publishes a flat NewServiceOrder body (IntegrationId + Name + Start/End) then polls until imported', async () => {
       mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'm5' } });
       mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });
       const order = { id: 'so1', name: 'Emergency repair' } as any;
@@ -531,9 +589,10 @@ describe('DToolsClient', () => {
       await pending;
       vi.useRealTimers();
 
+      // NewServiceOrder keys on IntegrationId (not Id) and requires Start/End.
       expect(mockHttp.post).toHaveBeenCalledWith(
         '/SI/Publish/ServiceOrder',
-        { Id: 'so1', Name: 'Emergency repair' },
+        expect.objectContaining({ IntegrationId: 'so1', Name: 'Emergency repair' }),
       );
       expect(mockHttp.get).toHaveBeenCalledWith(
         '/SI/Message/PublishedMessageStatus',

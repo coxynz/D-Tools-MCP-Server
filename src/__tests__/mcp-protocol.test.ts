@@ -26,6 +26,7 @@ import { registerHealthTools } from '../tools/health.js';
 vi.mock('../lib/dtools-client.js', () => ({
   default: {
     getProject:         vi.fn(),
+    getProjectNormalized: vi.fn(),
     listProjects:       vi.fn(),
     createProject:      vi.fn(),
     updateProject:      vi.fn(),
@@ -204,7 +205,7 @@ describe('callTool: get_project', () => {
 
 describe('callTool: analyze_project_profitability', () => {
   it('returns correct totalCost, totalRevenue, totalProfit and grossMargin', async () => {
-    mc.getProject.mockResolvedValueOnce({
+    mc.getProjectNormalized.mockResolvedValueOnce({
       id: 'proj-001',
       name: 'Test Project',
       items: [
@@ -219,7 +220,7 @@ describe('callTool: analyze_project_profitability', () => {
     });
 
     expect(result.isError).toBeFalsy();
-    expect(mc.getProject).toHaveBeenCalledWith('proj-001');
+    expect(mc.getProjectNormalized).toHaveBeenCalledWith('proj-001');
     const data = JSON.parse((result.content[0] as any).text);
 
     // Item A: cost=200, revenue=300  |  Item B: cost=50, revenue=80
@@ -236,7 +237,7 @@ describe('callTool: analyze_project_profitability', () => {
 
 describe('callTool: get_equipment_summary', () => {
   it('groups items by category and returns correct aggregates', async () => {
-    mc.getProject.mockResolvedValueOnce({
+    mc.getProjectNormalized.mockResolvedValueOnce({
       id: 'proj-001',
       name: 'AV Fit-out',
       items: [
@@ -252,7 +253,7 @@ describe('callTool: get_equipment_summary', () => {
     });
 
     expect(result.isError).toBeFalsy();
-    expect(mc.getProject).toHaveBeenCalledWith('proj-001');
+    expect(mc.getProjectNormalized).toHaveBeenCalledWith('proj-001');
     const data = JSON.parse((result.content[0] as any).text);
 
     expect(data['Displays'].quantity).toBe(3);         // 2 + 1
@@ -262,7 +263,7 @@ describe('callTool: get_equipment_summary', () => {
   });
 
   it('falls back to productId as the grouping key when category is absent', async () => {
-    mc.getProject.mockResolvedValueOnce({
+    mc.getProjectNormalized.mockResolvedValueOnce({
       id: 'proj-002',
       name: 'Minimal',
       items: [

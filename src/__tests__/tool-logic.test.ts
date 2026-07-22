@@ -11,37 +11,47 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 
 import { registerProjectTools } from '../tools/projects.js';
+import { normalizePascalKeys } from '../lib/dtools-client.js';
 
 // ---------------------------------------------------------------------------
 // Mock the dtools-client module — identical factory to mcp-protocol.test.ts.
 // Each test file is isolated; the mock is re-applied per module.
 // ---------------------------------------------------------------------------
-vi.mock('../lib/dtools-client.js', () => ({
-  default: {
-    getProject:         vi.fn(),
-    listProjects:       vi.fn(),
-    createProject:      vi.fn(),
-    updateProject:      vi.fn(),
-    archiveProjects:    vi.fn(),
-    getClient:          vi.fn(),
-    listClients:        vi.fn(),
-    createClient:       vi.fn(),
-    updateClient:       vi.fn(),
-    getCatalog:         vi.fn(),
-    searchProducts:     vi.fn(),
-    listCatalogs:       vi.fn(),
-    getTask:            vi.fn(),
-    listTasks:          vi.fn(),
-    createTask:         vi.fn(),
-    updateTask:         vi.fn(),
-    getServiceOrder:    vi.fn(),
-    listServiceOrders:  vi.fn(),
-    createServiceOrder: vi.fn(),
-    getPurchaseOrder:   vi.fn(),
-    listPurchaseOrders: vi.fn(),
-  },
-  getClient: vi.fn(),
-}));
+// Spread the REAL module so genuine named exports (normalizePascalKeys,
+// describePublishResult) stay available, then override the default client with
+// a fully-stubbed object. The default export is a lazy Proxy, so importing the
+// original does not touch env/config.
+vi.mock('../lib/dtools-client.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../lib/dtools-client.js')>();
+  return {
+    ...actual,
+    default: {
+      getProject:         vi.fn(),
+      getProjectNormalized: vi.fn(),
+      listProjects:       vi.fn(),
+      createProject:      vi.fn(),
+      updateProject:      vi.fn(),
+      archiveProjects:    vi.fn(),
+      getClient:          vi.fn(),
+      listClients:        vi.fn(),
+      createClient:       vi.fn(),
+      updateClient:       vi.fn(),
+      getCatalog:         vi.fn(),
+      searchProducts:     vi.fn(),
+      listCatalogs:       vi.fn(),
+      getTask:            vi.fn(),
+      listTasks:          vi.fn(),
+      createTask:         vi.fn(),
+      updateTask:         vi.fn(),
+      getServiceOrder:    vi.fn(),
+      listServiceOrders:  vi.fn(),
+      createServiceOrder: vi.fn(),
+      getPurchaseOrder:   vi.fn(),
+      listPurchaseOrders: vi.fn(),
+    },
+    getClient: vi.fn(),
+  };
+});
 
 import dtoolsClient from '../lib/dtools-client.js';
 const mc = dtoolsClient as Record<string, ReturnType<typeof vi.fn>>;
@@ -55,6 +65,14 @@ beforeEach(async () => {
   for (const fn of Object.values(mc)) {
     fn.mockReset();
   }
+
+  // getProjectNormalized delegates to the mocked getProject and runs it through
+  // the REAL normalizer — so every test only has to stub getProject, and the
+  // full PascalCase→camelCase path is genuinely exercised.
+  mc.getProjectNormalized.mockImplementation(async (id: string) => {
+    const raw = await mc.getProject(id);
+    return (raw && typeof raw === 'object' ? normalizePascalKeys(raw) : raw) as never;
+  });
 
   server = new McpServer({ name: 'test-logic', version: '1.0.0' });
   registerProjectTools(server);
@@ -72,14 +90,16 @@ afterEach(async () => {
   await mcpClient.close();
 });
 
-// Helper: call analyze_project_profitability with the given items fixture
+// Helper: call analyze_project_profitability. Mocks the raw getProject with the
+// given SI-shaped items, then runs the REAL normalizePascalKeys through
+// getProjectNormalized — so this exercises the full PascalCase→camelCase path.
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 async function callAnalyze(items: object[] | undefined) {
   mc.getProject.mockResolvedValueOnce({ id: 'p1', name: 'Test', ...(items !== undefined ? { items } : {}) });
   return mcpClient.callTool({ name: 'analyze_project_profitability', arguments: { id: 'p1' } });
 }
 
-// Helper: call get_equipment_summary with the given items fixture
+// Helper: call get_equipment_summary (same arrangement as callAnalyze).
 // eslint-disable-next-line @typescript-eslint/explicit-function-return-type
 async function callSummary(items: object[] | undefined) {
   mc.getProject.mockResolvedValueOnce({ id: 'p1', name: 'Test', ...(items !== undefined ? { items } : {}) });
@@ -257,5 +277,80 @@ describe('get_equipment_summary logic', () => {
     expect(data['Displays'].totalCost).toBe(11000);     // 2*4000+1*3000
     expect(data['Audio'].quantity).toBe(3);             // 1+2
     expect(data['Audio'].totalCost).toBe(3100);         // 1*1500+2*800
+  });
+});
+
+// ---------------------------------------------------------------------------
+// REGRESSION — real SI PascalCase response shape (the original bug).
+//
+// The D-Tools SI /SI/Subscribe/Projects endpoint returns PascalCase keys
+// (Items, UnitCost, UnitPrice, ComponentId, Quantity, Category). The aggregate
+// tools must parse this shape via getProjectNormalized — NOT camelCase. These
+// fixtures mirror a real project pull (e.g. Sargood Z-Block) and would have
+// caught the "no items" bug at its source.
+// ---------------------------------------------------------------------------
+
+describe('REGRESSION: SI PascalCase response shape (Items/UnitCost/UnitPrice)', () => {
+  // Real-shape fixture: note PascalCase keys exactly as SI sends them.
+  const siItems = [
+    { Id: '1', TypeId: 1, ComponentId: 'Z115-HA-001', Manufacturer: 'Bettear',
+      Model: 'B-CASTER-S-WHT', Category: 'Hearing Assist', Quantity: 1,
+      UnitCost: 2802.17, UnitPrice: 4203.04 },
+    { Id: '2', TypeId: 1, ComponentId: 'Z220-DISP-001', Manufacturer: 'Sony',
+      Model: 'FW-85BZ40', Category: 'Displays', Quantity: 2,
+      UnitCost: 3000, UnitPrice: 5500 },
+    { Id: '3', TypeId: 1, ComponentId: 'Z330-AUD-001', Manufacturer: 'Bose',
+      Model: 'L1-Pro16', Category: 'Audio', Quantity: 1,
+      UnitCost: 1800, UnitPrice: 2400 },
+  ];
+
+  it('analyze_project_profitability parses SI PascalCase (was always "no items")', async () => {
+    mc.getProject.mockResolvedValueOnce({
+      id: 'p1', name: 'Sargood Z-Block', items: siItems,
+    });
+    const result = await mcpClient.callTool({
+      name: 'analyze_project_profitability', arguments: { id: 'p1' },
+    });
+    expect((result.content[0] as any).text).not.toContain('no items');
+    const data = JSON.parse((result.content[0] as any).text);
+    // cost = 2802.17*1 + 3000*2 + 1800*1 = 10602.17
+    // revenue = 4203.04*1 + 5500*2 + 2400*1 = 17603.04
+    expect(data.totalCost).toBeCloseTo(10602.17, 2);
+    expect(data.totalRevenue).toBeCloseTo(17603.04, 2);
+    expect(data.totalProfit).toBeCloseTo(7000.87, 2);
+    expect(data.grossMargin).toBeCloseTo(7000.87 / 17603.04, 6);
+  });
+
+  it('get_equipment_summary groups SI PascalCase items by Category', async () => {
+    mc.getProject.mockResolvedValueOnce({
+      id: 'p1', name: 'Sargood Z-Block', items: siItems,
+    });
+    const result = await mcpClient.callTool({
+      name: 'get_equipment_summary', arguments: { id: 'p1' },
+    });
+    expect((result.content[0] as any).text).not.toContain('no equipment items');
+    const data = JSON.parse((result.content[0] as any).text);
+    expect(data['Hearing Assist'].quantity).toBe(1);
+    expect(data['Hearing Assist'].totalCost).toBeCloseTo(2802.17, 2);
+    expect(data['Displays'].quantity).toBe(2);
+    expect(data['Displays'].totalCost).toBeCloseTo(6000, 2);
+    expect(data['Audio'].quantity).toBe(1);
+    expect(data['Audio'].totalCost).toBeCloseTo(1800, 2);
+  });
+
+  it('falls back to ComponentId as grouping key when Category is absent', async () => {
+    const noCategory = [
+      { Id: '1', ComponentId: 'Z999-ONLY-001', Quantity: 3, UnitCost: 100, UnitPrice: 200 },
+    ];
+    mc.getProject.mockResolvedValueOnce({
+      id: 'p1', name: 'Test', items: noCategory,
+    });
+    const result = await mcpClient.callTool({
+      name: 'get_equipment_summary', arguments: { id: 'p1' },
+    });
+    const data = JSON.parse((result.content[0] as any).text);
+    expect(data['Z999-ONLY-001']).toBeDefined();
+    expect(data['Z999-ONLY-001'].quantity).toBe(3);
+    expect(data['Z999-ONLY-001'].totalCost).toBeCloseTo(300, 2);
   });
 });
