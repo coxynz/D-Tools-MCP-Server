@@ -95,6 +95,8 @@ export interface ServiceOrder {
   id: string;
   projectId?: string;
   clientId?: string;
+  /** Client NAME (on publish, D-Tools resolves/creates by name; Required by the SI API). */
+  client?: string;
   name: string;
   description?: string;
   status?: string;

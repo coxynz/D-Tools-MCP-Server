@@ -192,6 +192,18 @@ describe('DToolsClient', () => {
         { Id: 'p1', Name: 'Renamed', Client: 'Acme' },
       );
     });
+
+    it('throws a clear error (no silent 400) when Client cannot be resolved', async () => {
+      // Existing record has no Client and caller supplies none -> Client is
+      // Required on /Publish/Projects, so fail fast rather than emit empty Client.
+      mockHttp.get.mockResolvedValueOnce({ data: { Id: 'p1', Name: 'X' } });
+
+      await expect(
+        dtClient.updateProject({ id: 'p1', name: 'Renamed' } as any)
+      ).rejects.toThrow(/Client is Required/);
+      // Must not have attempted the publish.
+      expect(mockHttp.post).not.toHaveBeenCalled();
+    });
   });
 
   describe('addProjectItems', () => {
@@ -541,6 +553,33 @@ describe('DToolsClient', () => {
       expect(mockHttp.get).toHaveBeenCalledWith(
         '/SI/Message/PublishedMessageStatus',
         { params: { messageId: 'm2' } },
+      );
+    });
+
+    it('pairs Start Date with End Date (fetches existing Start) when only dueDate is updated', async () => {
+      // SI rejects an End-only update; updateTask must also send Start Date (3),
+      // sourced from the task's existing Start.
+      mockHttp.get.mockResolvedValueOnce({ data: { Id: 't1', Start: '2026-01-01T09:00:00' } }); // getTask
+      mockHttp.post.mockResolvedValueOnce({ data: { MessageId: 'mDue' } });                     // publish
+      mockHttp.get.mockResolvedValueOnce({ data: { StatusId: 2 } });                            // poll
+      const task = { id: 't1', dueDate: '2026-08-15T17:00:00' } as any;
+
+      vi.useFakeTimers();
+      const pending = dtClient.updateTask(task);
+      await vi.advanceTimersByTimeAsync(2000);
+      await pending;
+      vi.useRealTimers();
+
+      expect(mockHttp.get).toHaveBeenCalledWith('/SI/Subscribe/Tasks', { params: { id: 't1' } });
+      expect(mockHttp.post).toHaveBeenCalledWith(
+        '/SI/Publish/UpdateTask',
+        {
+          TaskId: 't1',
+          UpdateFields: [
+            { TaskFieldId: 4, Value: '2026-08-15T17:00:00' },
+            { TaskFieldId: 3, Value: '2026-01-01T09:00:00' },
+          ],
+        },
       );
     });
   });

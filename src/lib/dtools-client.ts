@@ -300,10 +300,20 @@ export class DToolsClient {
     body.Name = name;
 
     // Client is a plain name string on publish (D-Tools resolves it). The read
-    // record exposes it as `Client`.
+    // record exposes it as `Client`. Client is Required on /Publish/Projects
+    // (an empty/omitted Client 400s: "Project 'Client' property value cannot be
+    // empty."), so — mirroring the Name guard above — fail fast with a clear
+    // message when neither the caller nor the existing record supplies one,
+    // instead of emitting an empty Client and eating a raw 400.
     const clientName =
       client ?? (existing?.Client as string | undefined) ?? existing?.client;
-    if (clientName) body.Client = clientName;
+    if (!clientName) {
+      throw new Error(
+        `updateProject: project ${id} not found and no client supplied -- ` +
+          `Client is Required on /Publish/Projects`
+      );
+    }
+    body.Client = clientName;
 
     // Only send Locations when the caller explicitly wants to change them;
     // omitting them preserves the existing hierarchy.
@@ -656,6 +666,23 @@ export class DToolsClient {
     if (!task.dueDate && raw.end) updateFields.push({ TaskFieldId: 4, Value: raw.end as string });
     if (raw.percentComplete !== undefined && raw.percentComplete !== null) {
       updateFields.push({ TaskFieldId: 6, Value: String(raw.percentComplete) });
+    }
+
+    // SI rejects an End Date (4) update that doesn't also set Start Date (3):
+    // "Task must update Start Date if End Date is updated." When the caller sets
+    // dueDate/end but no start, pull the task's existing Start and include it so
+    // a due-date-only edit succeeds (fall back to the End value if unavailable).
+    const endField = updateFields.find((f) => f.TaskFieldId === 4);
+    const hasStart = updateFields.some((f) => f.TaskFieldId === 3);
+    if (endField && !hasStart) {
+      let existingStart: string | undefined;
+      try {
+        const existing = (await this.getTask(task.id)) as Record<string, unknown> | undefined;
+        existingStart = (existing?.Start as string) ?? (existing?.start as string) ?? undefined;
+      } catch {
+        existingStart = undefined;
+      }
+      updateFields.push({ TaskFieldId: 3, Value: existingStart ?? endField.Value });
     }
 
     return this.publishAndPoll('/SI/Publish/UpdateTask', {

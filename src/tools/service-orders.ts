@@ -88,11 +88,12 @@ export function registerServiceOrderTools(server: McpServer): void {
   // Create a service order
   server.tool(
     'create_service_order',
-    'Create a new service order in D-Tools SI. Requires a name; optionally accepts project, client, description, status, due date, and line items.',
+    'Create a new service order in D-Tools SI. Requires a name and a client NAME (D-Tools resolves/creates the client by name, like create_project -- the SI API rejects a service order with an empty Client). Optionally accepts project, description, status, due date, and line items.',
     {
       serviceOrder: z.object({
         id: z.string().optional(),
         projectId: z.string().optional(),
+        client: z.string().min(1).describe('Client NAME (Required by the SI API -- an empty Client 400s).'),
         clientId: z.string().optional(),
         name: z.string().min(1),
         description: z.string().optional(),

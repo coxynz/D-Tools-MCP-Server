@@ -119,7 +119,7 @@ describe('callTool: create_service_order', () => {
 
     const result = await mcpClient.callTool({
       name: 'create_service_order',
-      arguments: { serviceOrder: { name: 'Emergency repair' } },
+      arguments: { serviceOrder: { name: 'Emergency repair', client: 'Acme Corp' } },
     });
 
     expect(mc.createServiceOrder).toHaveBeenCalledOnce();
