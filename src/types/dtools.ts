@@ -41,6 +41,12 @@ export interface ProjectItem {
   cost?: number;
   /** Unit sell price charged to the client. */
   price?: number;
+  /** SI subscribe field: `UnitCost` (normalized). Prefer over `cost`. */
+  unitCost?: number;
+  /** SI subscribe field: `UnitPrice` (normalized). Prefer over `price`. */
+  unitPrice?: number;
+  /** SI subscribe field: `ComponentId` (normalized). Prefer over `productId`. */
+  componentId?: string;
   /** Optional friendly name of the product. */
   name?: string;
   /** Optional grouping/category for reporting purposes. */
@@ -89,6 +95,8 @@ export interface ServiceOrder {
   id: string;
   projectId?: string;
   clientId?: string;
+  /** Client NAME (on publish, D-Tools resolves/creates by name; Required by the SI API). */
+  client?: string;
   name: string;
   description?: string;
   status?: string;

@@ -75,7 +75,7 @@ describe('callTool: get_catalog', () => {
 
     expect(result.isError).toBeFalsy();
     expect((result as any).content[0].type).toBe('text');
-    expect(mc.getCatalog).toHaveBeenCalledWith('cat1');
+    expect(mc.getCatalog).toHaveBeenCalledWith('cat1', { pageNumber: 1, pageSize: 100 });
     const parsed = JSON.parse((result as any).content[0].text);
     expect(parsed).toEqual(fixture);
   });
@@ -94,7 +94,7 @@ describe('callTool: get_catalog', () => {
 // ---------------------------------------------------------------------------
 
 describe('callTool: search_products', () => {
-  it('passes searchText to searchProducts', async () => {
+  it('passes searchText/pageSize/maxResults to searchProducts', async () => {
     mc.searchProducts.mockResolvedValueOnce([{ id: 'p1' }]);
 
     const result = await mcpClient.callTool({
@@ -102,7 +102,7 @@ describe('callTool: search_products', () => {
       arguments: { searchText: 'display', pageSize: 10 },
     });
 
-    expect(mc.searchProducts).toHaveBeenCalledWith({ searchText: 'display', pageSize: 10, pageNumber: undefined });
+    expect(mc.searchProducts).toHaveBeenCalledWith({ searchText: 'display', pageSize: 10, maxResults: undefined });
     expect(result.isError).toBeFalsy();
   });
 });

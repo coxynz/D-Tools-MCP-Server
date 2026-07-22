@@ -22,12 +22,19 @@ export function registerCatalogTools(server: McpServer): void {
   // Get a single catalog
   server.tool(
     'get_catalog',
-    'Retrieve a D-Tools SI product catalog entry by its unique ID.',
-    { id: z.string().min(1) },
+    'Retrieve a D-Tools SI product catalog container by its unique ID, paginated via pageNumber/pageSize (default 100/page). The Products array is returned per-page, not in full — use the response TotalProductsCount to know how many pages to fetch. Requesting a large catalog unpaginated can exceed the transport limit.',
+    {
+      id: z.string().min(1),
+      pageNumber: z.coerce.number().int().positive().optional(),
+      pageSize: z.coerce.number().int().positive().optional(),
+    },
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
-    async ({ id }) => {
+    async ({ id, pageNumber, pageSize }) => {
       try {
-        const catalog = await client.getCatalog(id);
+        const catalog = await client.getCatalog(id, {
+          pageNumber: pageNumber ?? 1,
+          pageSize: pageSize ?? 100,
+        });
         if (!catalog) {
           return {
             content: [
@@ -54,19 +61,19 @@ export function registerCatalogTools(server: McpServer): void {
   // Search for products in the catalog
   server.tool(
     'search_products',
-    'Search the D-Tools SI product catalog by keyword. Returns matching entries with pricing, manufacturer, and specification data.',
+    'Search individual products/SKUs across all D-Tools SI catalogs by keyword. Matches manufacturer, model, part number, category, description, name and tags. Works by paging through every catalog container and filtering client-side (the SI API has no dedicated product-search endpoint). Results are capped (default 5000) — a truncated result is logged. To list catalog containers by name instead, use list_catalogs.',
     {
       searchText: z.string().min(1),
-      pageNumber: z.coerce.number().int().positive().optional(),
       pageSize: z.coerce.number().int().positive().optional(),
+      maxResults: z.coerce.number().int().positive().optional(),
     },
     // @ts-ignore -- SDK v1.27 + TypeScript 5.9 overload resolution; runtime is correct
-    async ({ searchText, pageNumber, pageSize }) => {
+    async ({ searchText, pageSize, maxResults }) => {
       try {
-        const catalogs = await client.searchProducts({ searchText, pageNumber, pageSize });
+        const products = await client.searchProducts({ searchText, pageSize, maxResults });
         return {
           content: [
-            { type: 'text', text: JSON.stringify(catalogs, null, 2) },
+            { type: 'text', text: JSON.stringify(products, null, 2) },
           ],
         };
       } catch (err: any) {
